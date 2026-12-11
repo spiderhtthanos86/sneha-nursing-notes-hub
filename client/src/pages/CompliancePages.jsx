@@ -84,7 +84,7 @@ export function AboutPage() {
           via Razorpay UPI, cards, or net banking and download right away.
         </li>
         <li>
-          <b>Reliable Order Recovery:</b> Re-download purchased PDFs up to 5
+          <b>Reliable Order Recovery:</b> Re-download purchased PDFs up to 3
           times using your Order ID and email or phone number.
         </li>
       </ul>
@@ -271,7 +271,7 @@ export function TermsPage() {
         Upon successful payment verification through Razorpay, a temporary
         15-minute presigned download URL is generated. To prevent unauthorized
         link sharing, each paid order is permitted up to{" "}
-        <b>5 secure downloads</b> via the checkout screen or the{" "}
+        <b>3 secure downloads</b> via the checkout screen or the{" "}
         <Link to="/recover" className="text-medblue font-bold underline">
           Find My Order
         </Link>{" "}
@@ -341,12 +341,12 @@ export function RefundPolicyPage() {
           <Link to="/recover" className="text-medblue font-bold underline">
             Find My Order
           </Link>{" "}
-          page with your Order ID and Email/Phone to generate up to 5 fresh
+          page with your Order ID and Email/Phone to generate up to 3 fresh
           15-minute download links at zero extra cost.
         </li>
         <li>
           If you received a corrupted file, experienced a double charge, or
-          used all 5 attempts due to a network failure, email{" "}
+          used all 3 attempts due to a network failure, email{" "}
           <b>snehamedicalstudyhub@gmail.com</b> with your Order ID and Razorpay
           Payment ID. Our support team will issue a replacement PDF link (or
           refund a verified duplicate payment within 5–7 business days).

@@ -223,7 +223,7 @@ export default function RecoverOrderPage() {
                   Recover Your Paid PDF Notes
                 </h2>
                 <p className="text-[13px] text-medmuted mb-5">
-                  Each paid order includes up to 5 secure downloads across your
+                  Each paid order includes up to 3 secure downloads across your
                   phone, tablet, or laptop.
                 </p>
 

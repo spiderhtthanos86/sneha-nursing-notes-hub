@@ -60,7 +60,7 @@ const orderSchema = new mongoose.Schema({
   },
   maxDownloads: {
     type: Number,
-    default: 5,
+    default: 3,
     min: 1,
   },
   invoiceSentAt: {

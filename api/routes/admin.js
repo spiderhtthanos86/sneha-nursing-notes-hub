@@ -275,7 +275,7 @@ router.get("/orders", async (req, res, next) => {
       status: o.status,
       razorpayPaymentId: o.razorpayPaymentId || "",
       downloadCount: o.downloadCount || 0,
-      maxDownloads: o.maxDownloads || 5,
+      maxDownloads: o.maxDownloads || 3,
       invoiceSentAt: o.invoiceSentAt || null,
       createdAt: o.createdAt,
       noteTitle: o.noteId?.title || "Deleted / Archived Note",

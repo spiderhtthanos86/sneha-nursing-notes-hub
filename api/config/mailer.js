@@ -61,7 +61,7 @@ function buildInvoiceHtml(order, note) {
       <div style="background:#f2f8fd;border:1px solid #d5e4f2;border-radius:10px;padding:16px;margin-bottom:20px;">
         <div style="font-size:11px;color:#6d8092;text-transform:uppercase;font-weight:bold;">Your Order ID</div>
         <div style="font-size:22px;font-weight:bold;color:#12365b;letter-spacing:1px;margin-top:4px;">${escapeHtml(order.orderNumber)}</div>
-        <div style="font-size:12px;color:#16834c;font-weight:bold;margin-top:4px;">Status: PAID · Up to ${order.maxDownloads || 5} downloads included</div>
+        <div style="font-size:12px;color:#16834c;font-weight:bold;margin-top:4px;">Status: PAID · Up to ${order.maxDownloads || 3} downloads included</div>
       </div>
 
       <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px;">

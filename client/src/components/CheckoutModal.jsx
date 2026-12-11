@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   Copy,
@@ -275,6 +276,16 @@ export default function CheckoutModal({ note, onClose }) {
                 />
               </div>
 
+              <div className="p-3 rounded-xl bg-[#fff8e1] border border-[#f5d46b] text-[#5e4200] text-[11.5px] leading-relaxed flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-[#b45309] shrink-0 mt-0.5" />
+                <span>
+                  <b>Important:</b> Do <b>not</b> close, refresh, or leave this
+                  app/page during payment. After payment succeeds, you will get
+                  your <b>Order ID</b> (copy it!) and your{" "}
+                  <b>PDF download will start automatically</b>.
+                </span>
+              </div>
+
               <button
                 type="submit"
                 disabled={loading}
@@ -297,7 +308,7 @@ export default function CheckoutModal({ note, onClose }) {
             <div className="mt-4 flex items-center gap-2 text-[11px] text-medmuted bg-medpale p-2.5 rounded-lg">
               <ShieldCheck className="w-4 h-4 text-medblue shrink-0" />
               <span>
-                No account needed. Your PDF unlocks immediately after Razorpay payment and stays saved under your Order ID for up to 5 re-downloads.
+                No account needed. Your PDF unlocks immediately after Razorpay payment and stays saved under your Order ID for up to 3 re-downloads.
               </span>
             </div>
           </>

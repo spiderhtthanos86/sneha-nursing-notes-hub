@@ -70,7 +70,7 @@ const FAQS = [
   },
   {
     q: "What if I close the page or want to download again on my phone/laptop?",
-    a: "Click 'Download Again / Find Order' in the top bar anytime. Enter your Order ID and Email or Phone to generate a fresh 15-minute download link (up to 5 downloads per paid order).",
+    a: "Click 'Download Again / Find Order' in the top bar anytime. Enter your Order ID and Email or Phone to generate a fresh 15-minute download link (up to 3 downloads per paid order).",
   },
   {
     q: "Can I preview the quality before buying?",
@@ -182,7 +182,7 @@ export default function HomePage() {
               <span className="block text-medpink text-[10px] mb-1.5">
                 ♡ INSTANT PDF DELIVERY
               </span>
-              No login • 5x Re-download
+              No login • 3x Re-download
             </div>
           </div>
         </div>
@@ -194,7 +194,7 @@ export default function HomePage() {
           <span>✦ Quality Nursing Notes</span>
           <span>✦ Instant Razorpay UPI Delivery</span>
           <span>✦ Free 2-Page Sample Preview</span>
-          <span>✦ 5x Order ID Re-download</span>
+          <span>✦ 3x Order ID Re-download</span>
         </div>
       </div>
 
