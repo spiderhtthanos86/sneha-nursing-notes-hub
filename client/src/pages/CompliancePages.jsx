@@ -131,7 +131,7 @@ export function ContactPage() {
             <Phone className="w-4 h-4 text-medblue" />
             Phone / WhatsApp Support
           </div>
-          <p className="text-[13px]">+91-98765-43210 (Update with official number)</p>
+          <p className="text-[13px]">+91-94549-47065</p>
         </div>
 
         <div className="p-4 rounded-xl bg-medpale border border-[#dce9f5]">
@@ -151,7 +151,7 @@ export function ContactPage() {
             Registered Operating Address
           </div>
           <p className="text-[13px]">
-            Sneha e-Medical Classes, Lucknow, Uttar Pradesh, India
+            Sneha e-Medical Classes, Kanpur, Uttar Pradesh, India
           </p>
         </div>
       </div>
