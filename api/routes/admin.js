@@ -1,8 +1,10 @@
 const crypto = require("crypto");
 const express = require("express");
 const Note = require("../models/Note");
+const { createRateLimiter } = require("../middleware/rateLimit");
 
 const router = express.Router();
+const adminLimiter = createRateLimiter({ windowMs: 60_000, max: 20 });
 
 function isValidAdminKey(providedKey) {
   const expectedKey = process.env.ADMIN_SECRET_KEY;
@@ -30,7 +32,7 @@ function slugify(text) {
  * Protected by x-admin-key header matching ADMIN_SECRET_KEY.
  * Allows adding new note metadata + b2FileKey cleanly.
  */
-router.post("/notes", async (req, res, next) => {
+router.post("/notes", adminLimiter, async (req, res, next) => {
   try {
     if (!process.env.ADMIN_SECRET_KEY) {
       return res.status(500).json({ error: "ADMIN_SECRET_KEY is not configured on the server." });

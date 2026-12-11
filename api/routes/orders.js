@@ -9,8 +9,11 @@ const {
   verifyPaymentSignature,
   verifyWebhookSignature,
 } = require("../config/razorpay");
+const { createRateLimiter } = require("../middleware/rateLimit");
 
 const router = express.Router();
+const createOrderLimiter = createRateLimiter({ windowMs: 60_000, max: 20 });
+const recoverOrderLimiter = createRateLimiter({ windowMs: 60_000, max: 15 });
 
 function normalizePhoneDigits(phone) {
   return String(phone || "").replace(/\D/g, "");
@@ -36,7 +39,7 @@ async function generateUniqueOrderNumber() {
  * POST /api/orders/create
  * Create a PENDING guest order and corresponding Razorpay order.
  */
-router.post("/create", async (req, res, next) => {
+router.post("/create", createOrderLimiter, async (req, res, next) => {
   try {
     const { noteId, buyerName, buyerEmail, buyerPhone } = req.body || {};
 
@@ -229,7 +232,7 @@ router.post("/webhook", async (req, res, next) => {
  * POST /api/orders/recover
  * Guest re-download endpoint verifying orderNumber + buyerEmail/buyerPhone (capped at maxDownloads).
  */
-router.post("/recover", async (req, res, next) => {
+router.post("/recover", recoverOrderLimiter, async (req, res, next) => {
   try {
     const { orderNumber, identifier, buyerEmail, buyerPhone } = req.body || {};
 
