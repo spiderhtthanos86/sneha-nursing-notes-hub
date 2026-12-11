@@ -5,12 +5,19 @@ import {
   Eye,
   EyeOff,
   FileText,
+  IndianRupee,
   KeyRound,
   Loader2,
   LogOut,
+  Mail,
+  Phone,
   PlusCircle,
+  RefreshCw,
+  Search,
+  ShoppingBag,
   Trash2,
   UploadCloud,
+  Users,
 } from "lucide-react";
 
 const ADMIN_KEY_STORAGE = "sneha_admin_session_key_v1";
@@ -108,6 +115,16 @@ export default function AdminPage() {
   const [notes, setNotes] = useState([]);
   const [notesLoading, setNotesLoading] = useState(false);
 
+  const [activeTab, setActiveTab] = useState("notes"); // "notes" | "orders"
+  const [orders, setOrders] = useState([]);
+  const [orderSummary, setOrderSummary] = useState({
+    totalPaidOrders: 0,
+    totalRevenueInr: 0,
+  });
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState("");
+  const [orderSearch, setOrderSearch] = useState("");
+
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [paidPdfFile, setPaidPdfFile] = useState(null);
@@ -134,12 +151,36 @@ export default function AdminPage() {
       sessionStorage.setItem(ADMIN_KEY_STORAGE, keyToUse);
       setAdminKey(keyToUse);
       setAuthError("");
+      fetchAdminOrders(keyToUse);
     } catch (err) {
       setAuthenticated(false);
       sessionStorage.removeItem(ADMIN_KEY_STORAGE);
       setAuthError(err.message);
     } finally {
       setNotesLoading(false);
+    }
+  }
+
+  async function fetchAdminOrders(keyToUse = adminKey) {
+    if (!keyToUse) return;
+    setOrdersLoading(true);
+    setOrdersError("");
+    try {
+      const res = await fetch("/api/admin/orders?status=PAID", {
+        headers: { "x-admin-key": keyToUse },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Could not load student orders.");
+      }
+      setOrders(Array.isArray(data.orders) ? data.orders : []);
+      setOrderSummary(
+        data.summary || { totalPaidOrders: 0, totalRevenueInr: 0 }
+      );
+    } catch (err) {
+      setOrdersError(err.message);
+    } finally {
+      setOrdersLoading(false);
     }
   }
 
@@ -164,6 +205,9 @@ export default function AdminPage() {
     setKeyInput("");
     setAuthenticated(false);
     setNotes([]);
+    setOrders([]);
+    setOrderSummary({ totalPaidOrders: 0, totalRevenueInr: 0 });
+    setActiveTab("notes");
     resetForm();
   }
 
@@ -421,7 +465,213 @@ export default function AdminPage() {
               </form>
             </div>
           ) : (
-            <div className="space-y-8">
+            <div className="space-y-6">
+              {/* Admin Section Tabs */}
+              <div className="flex flex-wrap gap-2 bg-white p-2 rounded-xl border border-[#e0eaf2] shadow-[0_4px_14px_#173d5b08]">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("notes")}
+                  className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg text-[13px] font-bold cursor-pointer transition-colors ${
+                    activeTab === "notes"
+                      ? "bg-navy text-white"
+                      : "text-navy hover:bg-medpale"
+                  }`}
+                >
+                  <UploadCloud className="w-4 h-4" />
+                  Notes &amp; Upload ({notes.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("orders");
+                    fetchAdminOrders(adminKey);
+                  }}
+                  className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg text-[13px] font-bold cursor-pointer transition-colors ${
+                    activeTab === "orders"
+                      ? "bg-navy text-white"
+                      : "text-navy hover:bg-medpale"
+                  }`}
+                >
+                  <Users className="w-4 h-4" />
+                  Paid Student Orders ({orderSummary.totalPaidOrders})
+                </button>
+              </div>
+
+              {activeTab === "orders" ? (
+                <div className="space-y-6">
+                  {/* Summary Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="bg-white border border-[#e0eaf2] rounded-[15px] p-5 shadow-[0_7px_22px_#173d5b0b] flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-xl bg-[#eaf5ff] text-medblue flex items-center justify-center shrink-0">
+                        <ShoppingBag className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-medmuted">
+                          Total Paid Orders
+                        </div>
+                        <div className="text-[26px] font-bold text-navy">
+                          {orderSummary.totalPaidOrders}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-white border border-[#e0eaf2] rounded-[15px] p-5 shadow-[0_7px_22px_#173d5b0b] flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-xl bg-[#e5f7ee] text-medgreen flex items-center justify-center shrink-0">
+                        <IndianRupee className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-medmuted">
+                          Total Revenue
+                        </div>
+                        <div className="text-[26px] font-bold text-medgreen">
+                          ₹{orderSummary.totalRevenueInr.toLocaleString("en-IN")}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Student Orders List */}
+                  <div className="bg-white border border-[#e0eaf2] rounded-[15px] p-6 md:p-8 shadow-[0_7px_22px_#173d5b0b]">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                      <div>
+                        <h2 className="text-[20px] font-bold text-navy">
+                          Paid Student Details
+                        </h2>
+                        <p className="text-[12px] text-medmuted">
+                          Every student who completed payment, along with their
+                          Order ID, contact details, and download count.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => fetchAdminOrders(adminKey)}
+                        disabled={ordersLoading}
+                        className="self-start inline-flex items-center gap-1.5 bg-[#eaf4fb] hover:bg-[#d8ecfb] text-navy font-bold text-[12px] px-3.5 py-2 rounded-lg cursor-pointer"
+                      >
+                        <RefreshCw
+                          className={`w-3.5 h-3.5 ${ordersLoading ? "animate-spin" : ""}`}
+                        />
+                        Refresh
+                      </button>
+                    </div>
+
+                    <div className="relative mb-5">
+                      <Search className="w-4 h-4 text-medmuted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="search"
+                        value={orderSearch}
+                        onChange={(e) => setOrderSearch(e.target.value)}
+                        placeholder="Search by student name, email, phone, Order ID (SNH-...), or note title..."
+                        className="w-full pl-10 pr-4 py-2.5 border border-[#d5e3ef] rounded-lg text-[13px] focus:outline-none focus:border-medblue"
+                      />
+                    </div>
+
+                    {ordersError && (
+                      <div className="mb-4 p-3 rounded-lg bg-[#fff1f4] border border-[#f8c7d4] text-[#9e1c40] text-[12px]">
+                        {ordersError}
+                      </div>
+                    )}
+
+                    {ordersLoading ? (
+                      <div className="py-10 text-center text-medmuted text-[13px]">
+                        Loading student orders...
+                      </div>
+                    ) : (
+                      (() => {
+                        const q = orderSearch.trim().toLowerCase();
+                        const filteredOrders = orders.filter((o) => {
+                          if (!q) return true;
+                          return (
+                            (o.orderNumber || "").toLowerCase().includes(q) ||
+                            (o.buyerName || "").toLowerCase().includes(q) ||
+                            (o.buyerEmail || "").toLowerCase().includes(q) ||
+                            (o.buyerPhone || "").toLowerCase().includes(q) ||
+                            (o.noteTitle || "").toLowerCase().includes(q)
+                          );
+                        });
+
+                        if (filteredOrders.length === 0) {
+                          return (
+                            <div className="py-10 text-center text-medmuted text-[13px]">
+                              {orders.length === 0
+                                ? "No paid student orders yet."
+                                : "No student orders matched your search."}
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div className="space-y-3">
+                            {filteredOrders.map((order) => (
+                              <div
+                                key={order._id}
+                                className="border border-[#e2ecf5] rounded-xl p-4 bg-[#fcfdff] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                              >
+                                <div className="space-y-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="bg-navy text-white text-[11px] font-bold px-2.5 py-0.5 rounded">
+                                      {order.orderNumber}
+                                    </span>
+                                    <span className="font-bold text-navy text-[15px]">
+                                      {order.buyerName}
+                                    </span>
+                                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#e5f7ee] text-medgreen">
+                                      PAID ₹{order.amountInr}
+                                    </span>
+                                    {order.invoiceSentAt && (
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#eaf5ff] text-medblue">
+                                        Invoice Emailed ✓
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <div className="text-[13px] font-bold text-[#244d70]">
+                                    Note: {order.noteTitle}
+                                  </div>
+
+                                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-medmuted pt-0.5">
+                                    <span className="inline-flex items-center gap-1">
+                                      <Mail className="w-3.5 h-3.5 text-medblue" />
+                                      {order.buyerEmail}
+                                    </span>
+                                    <span className="inline-flex items-center gap-1">
+                                      <Phone className="w-3.5 h-3.5 text-medgreen" />
+                                      {order.buyerPhone}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                <div className="text-[11px] text-medmuted lg:text-right space-y-0.5 shrink-0">
+                                  <div>
+                                    {new Date(order.createdAt).toLocaleString(
+                                      "en-IN",
+                                      {
+                                        timeZone: "Asia/Kolkata",
+                                        dateStyle: "medium",
+                                        timeStyle: "short",
+                                      }
+                                    )}
+                                  </div>
+                                  <div>
+                                    Downloads: <b>{order.downloadCount}</b> /{" "}
+                                    {order.maxDownloads}
+                                  </div>
+                                  {order.razorpayPaymentId && (
+                                    <div className="text-[10px]">
+                                      Pay ID: {order.razorpayPaymentId}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })()
+                    )}
+                  </div>
+                </div>
+              ) : (
+              <>
               {/* Upload / Edit Form */}
               <div className="bg-white border border-[#e0eaf2] rounded-[15px] p-6 md:p-8 shadow-[0_7px_22px_#173d5b0b]">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-[#edf4fa]">
@@ -834,6 +1084,8 @@ export default function AdminPage() {
                   </div>
                 )}
               </div>
+              </>
+              )}
             </div>
           )}
         </div>

@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const express = require("express");
 const mongoose = require("mongoose");
 const Note = require("../models/Note");
+const Order = require("../models/Order");
 const { createPresignedUploadUrl } = require("../config/b2");
 const { createRateLimiter } = require("../middleware/rateLimit");
 
@@ -233,6 +234,61 @@ router.delete("/notes/:id", async (req, res, next) => {
       return res.status(404).json({ error: "Note not found." });
     }
     return res.json({ deleted: true, id });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * GET /api/admin/orders
+ * List student orders (default PAID, or ?status=ALL) with revenue summary for Admin dashboard.
+ */
+router.get("/orders", async (req, res, next) => {
+  try {
+    const statusParam = String(req.query.status || "PAID").toUpperCase();
+    const filter = statusParam === "ALL" ? {} : { status: "PAID" };
+
+    const orders = await Order.find(filter)
+      .populate("noteId", "title subject semesterOrExam")
+      .sort({ createdAt: -1 })
+      .limit(250)
+      .lean();
+
+    const paidOrders =
+      statusParam === "ALL"
+        ? orders.filter((o) => o.status === "PAID")
+        : orders;
+
+    const totalPaidOrders = paidOrders.length;
+    const totalRevenueInr = paidOrders.reduce(
+      (sum, o) => sum + Number(o.amountInr || 0),
+      0
+    );
+
+    const formatted = orders.map((o) => ({
+      _id: o._id,
+      orderNumber: o.orderNumber,
+      buyerName: o.buyerName,
+      buyerEmail: o.buyerEmail,
+      buyerPhone: o.buyerPhone,
+      amountInr: o.amountInr,
+      status: o.status,
+      razorpayPaymentId: o.razorpayPaymentId || "",
+      downloadCount: o.downloadCount || 0,
+      maxDownloads: o.maxDownloads || 5,
+      invoiceSentAt: o.invoiceSentAt || null,
+      createdAt: o.createdAt,
+      noteTitle: o.noteId?.title || "Deleted / Archived Note",
+      noteSubject: o.noteId?.subject || "",
+    }));
+
+    return res.json({
+      orders: formatted,
+      summary: {
+        totalPaidOrders,
+        totalRevenueInr,
+      },
+    });
   } catch (err) {
     next(err);
   }

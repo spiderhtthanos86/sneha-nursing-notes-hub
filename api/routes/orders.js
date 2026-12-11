@@ -9,6 +9,7 @@ const {
   verifyPaymentSignature,
   verifyWebhookSignature,
 } = require("../config/razorpay");
+const { sendInvoiceOnce } = require("../config/mailer");
 const { createRateLimiter } = require("../middleware/rateLimit");
 
 const router = express.Router();
@@ -168,6 +169,7 @@ router.post("/verify", async (req, res, next) => {
     }
 
     const downloadUrl = await createPresignedPdfUrl(note.b2FileKey, note.slug || note.title);
+    const invoiceResult = await sendInvoiceOnce(updatedOrder._id);
 
     return res.json({
       success: true,
@@ -178,6 +180,7 @@ router.post("/verify", async (req, res, next) => {
       downloadCount: updatedOrder.downloadCount,
       maxDownloads: updatedOrder.maxDownloads,
       remainingDownloads: Math.max(0, updatedOrder.maxDownloads - updatedOrder.downloadCount),
+      invoiceSent: Boolean(invoiceResult?.sent),
     });
   } catch (err) {
     next(err);
@@ -201,15 +204,19 @@ router.post("/webhook", async (req, res, next) => {
     const paymentEntity = event?.payload?.payment?.entity;
 
     if (event?.event === "payment.captured" && paymentEntity?.order_id) {
-      await Order.findOneAndUpdate(
+      const paidOrder = await Order.findOneAndUpdate(
         { razorpayOrderId: paymentEntity.order_id },
         {
           $set: {
             status: "PAID",
             razorpayPaymentId: paymentEntity.id,
           },
-        }
+        },
+        { new: true }
       );
+      if (paidOrder) {
+        await sendInvoiceOnce(paidOrder._id);
+      }
     } else if (event?.event === "payment.failed" && paymentEntity?.order_id) {
       await Order.findOneAndUpdate(
         { razorpayOrderId: paymentEntity.order_id, status: "PENDING" },
@@ -296,6 +303,7 @@ router.post("/recover", recoverOrderLimiter, async (req, res, next) => {
     }
 
     const downloadUrl = await createPresignedPdfUrl(note.b2FileKey, note.slug || note.title);
+    const invoiceResult = await sendInvoiceOnce(updatedOrder._id);
 
     return res.json({
       success: true,
@@ -306,7 +314,65 @@ router.post("/recover", recoverOrderLimiter, async (req, res, next) => {
       downloadCount: updatedOrder.downloadCount,
       maxDownloads: updatedOrder.maxDownloads,
       remainingDownloads: Math.max(0, updatedOrder.maxDownloads - updatedOrder.downloadCount),
+      invoiceSent: Boolean(invoiceResult?.sent),
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/orders/find
+ * Allows guests who forgot their Order ID to look up paid orders using BOTH Email and Phone.
+ */
+router.post("/find", recoverOrderLimiter, async (req, res, next) => {
+  try {
+    const { buyerEmail, buyerPhone } = req.body || {};
+    const cleanEmail = String(buyerEmail || "").trim().toLowerCase();
+    const phoneDigits = normalizePhoneDigits(buyerPhone);
+
+    if (!isValidEmail(cleanEmail) || phoneDigits.length < 10) {
+      return res.status(400).json({
+        error: "Please enter both the Email address and 10-digit Phone number used at checkout.",
+      });
+    }
+
+    const candidates = await Order.find({
+      buyerEmail: cleanEmail,
+      status: "PAID",
+    })
+      .populate("noteId", "title subject semesterOrExam")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const matched = candidates
+      .filter((order) => {
+        const storedDigits = normalizePhoneDigits(order.buyerPhone);
+        return (
+          storedDigits === phoneDigits ||
+          (storedDigits.length >= 10 &&
+            storedDigits.slice(-10) === phoneDigits.slice(-10))
+        );
+      })
+      .map((order) => ({
+        orderNumber: order.orderNumber,
+        noteTitle: order.noteId?.title || "Nursing PDF Notes",
+        subject: order.noteId?.subject || "",
+        semesterOrExam: order.noteId?.semesterOrExam || "",
+        amountInr: order.amountInr,
+        downloadCount: order.downloadCount,
+        maxDownloads: order.maxDownloads,
+        remainingDownloads: Math.max(0, order.maxDownloads - order.downloadCount),
+        createdAt: order.createdAt,
+      }));
+
+    if (matched.length === 0) {
+      return res.status(404).json({
+        error: "No paid orders found matching both that Email and Phone number.",
+      });
+    }
+
+    return res.json({ orders: matched });
   } catch (err) {
     next(err);
   }

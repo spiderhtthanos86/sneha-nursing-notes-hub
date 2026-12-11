@@ -63,6 +63,10 @@ const orderSchema = new mongoose.Schema({
     default: 5,
     min: 1,
   },
+  invoiceSentAt: {
+    type: Date,
+    default: null,
+  },
   createdAt: {
     type: Date,
     default: Date.now,

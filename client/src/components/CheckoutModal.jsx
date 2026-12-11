@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   Lock,
   Loader2,
@@ -33,8 +35,17 @@ export default function CheckoutModal({ note, onClose }) {
   const [statusMessage, setStatusMessage] = useState("");
   const [error, setError] = useState("");
   const [paidResult, setPaidResult] = useState(null);
+  const [copied, setCopied] = useState(false);
 
   if (!note) return null;
+
+  function handleCopyOrderId() {
+    if (!paidResult?.orderNumber) return;
+    navigator.clipboard?.writeText(paidResult.orderNumber).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }
 
   async function handleCheckoutSubmit(e) {
     e.preventDefault();
@@ -309,12 +320,36 @@ export default function CheckoutModal({ note, onClose }) {
               <div className="text-[11px] text-medmuted">
                 Save your Order ID (also saved to this browser):
               </div>
-              <div className="text-[18px] font-bold text-navy tracking-wide mt-0.5">
-                {paidResult.orderNumber}
+              <div className="flex items-center justify-between gap-2 mt-1">
+                <div className="text-[18px] font-bold text-navy tracking-wide">
+                  {paidResult.orderNumber}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyOrderId}
+                  className="inline-flex items-center gap-1 bg-white hover:bg-[#eaf4fb] border border-[#cfe1f0] text-navy text-[11px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-medgreen" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5 text-medblue" />
+                      Copy
+                    </>
+                  )}
+                </button>
               </div>
-              <div className="text-[11px] text-medmuted mt-1">
+              <div className="text-[11px] text-medmuted mt-1.5">
                 Downloads used: {paidResult.downloadCount} of {paidResult.maxDownloads} · Link valid for 15 minutes
               </div>
+              {paidResult.invoiceSent && (
+                <div className="text-[11px] text-medgreen font-bold mt-1">
+                  ✓ Invoice &amp; Order ID emailed to {buyerEmail}
+                </div>
+              )}
             </div>
 
             <a
