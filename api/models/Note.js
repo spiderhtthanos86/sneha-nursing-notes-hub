@@ -54,6 +54,12 @@ const noteSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    sampleB2Key: {
+      type: String,
+      default: "",
+      trim: true,
+      select: false,
+    },
     icon: {
       type: String,
       default: "📘",

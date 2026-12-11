@@ -198,6 +198,9 @@ export default function Layout({ children }) {
               <Link to="/refund-policy" className="hover:text-white transition-colors">
                 Refund &amp; Cancellation Policy
               </Link>
+              <Link to="/admin" className="hover:text-white transition-colors">
+                Admin
+              </Link>
             </div>
             <span>
               © {new Date().getFullYear()} Sneha e-Medical Classes. All rights reserved.

@@ -6,6 +6,7 @@ const indexHtmlPath = path.join(distDir, "index.html");
 
 const routes = [
   "recover",
+  "admin",
   "about",
   "contact",
   "privacy-policy",
