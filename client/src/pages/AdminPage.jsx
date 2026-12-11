@@ -444,7 +444,7 @@ export default function AdminPage() {
                     required
                     value={keyInput}
                     onChange={(e) => setKeyInput(e.target.value)}
-                    placeholder="Paste your ADMIN_SECRET_KEY"
+                    placeholder="Enter your Admin Secret Key"
                     className="w-full px-3.5 py-3 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
                   />
                 </div>

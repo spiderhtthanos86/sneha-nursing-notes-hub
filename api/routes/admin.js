@@ -129,6 +129,12 @@ router.post("/notes", async (req, res, next) => {
       });
     }
 
+    const parsedPages = Number(pageCount);
+    const parsedPrice = Number(priceInr);
+    if (!Number.isFinite(parsedPages) || parsedPages < 1 || !Number.isFinite(parsedPrice) || parsedPrice < 1) {
+      return res.status(400).json({ error: "Page count and price in INR must be positive numbers." });
+    }
+
     let finalSlug = slug ? slugify(slug) : slugify(title);
     if (!finalSlug) {
       return res.status(400).json({ error: "Unable to generate a valid slug." });
@@ -153,8 +159,8 @@ router.post("/notes", async (req, res, next) => {
       semesterOrExam: String(semesterOrExam).trim(),
       description: String(description).trim(),
       topicsCovered: normalizeTopics(topicsCovered),
-      pageCount: Number(pageCount),
-      priceInr: Number(priceInr),
+      pageCount: parsedPages,
+      priceInr: parsedPrice,
       coverImageUrl: coverImageUrl ? String(coverImageUrl).trim() : "",
       samplePdfUrl: resolvedSampleUrl,
       sampleB2Key: cleanSampleB2Key,
@@ -192,8 +198,20 @@ router.patch("/notes/:id", async (req, res, next) => {
     if (body.semesterOrExam !== undefined) existing.semesterOrExam = String(body.semesterOrExam).trim();
     if (body.description !== undefined) existing.description = String(body.description).trim();
     if (body.topicsCovered !== undefined) existing.topicsCovered = normalizeTopics(body.topicsCovered);
-    if (body.pageCount !== undefined) existing.pageCount = Number(body.pageCount);
-    if (body.priceInr !== undefined) existing.priceInr = Number(body.priceInr);
+    if (body.pageCount !== undefined) {
+      const p = Number(body.pageCount);
+      if (!Number.isFinite(p) || p < 1) {
+        return res.status(400).json({ error: "Page count must be a positive number." });
+      }
+      existing.pageCount = p;
+    }
+    if (body.priceInr !== undefined) {
+      const pr = Number(body.priceInr);
+      if (!Number.isFinite(pr) || pr < 1) {
+        return res.status(400).json({ error: "Price in INR must be a positive number." });
+      }
+      existing.priceInr = pr;
+    }
     if (body.icon !== undefined) existing.icon = String(body.icon).trim() || "📘";
     if (body.coverImageUrl !== undefined) existing.coverImageUrl = String(body.coverImageUrl).trim();
     if (body.b2FileKey !== undefined && String(body.b2FileKey).trim()) {

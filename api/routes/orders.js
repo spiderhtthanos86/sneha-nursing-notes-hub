@@ -53,10 +53,10 @@ router.post("/create", createOrderLimiter, async (req, res, next) => {
     const cleanPhone = String(buyerPhone || "").trim();
     const phoneDigits = normalizePhoneDigits(cleanPhone);
 
-    if (cleanName.length < 2) {
-      return res.status(400).json({ error: "Please enter your full name." });
+    if (cleanName.length < 2 || cleanName.length > 120) {
+      return res.status(400).json({ error: "Please enter a valid full name (2–120 characters)." });
     }
-    if (!isValidEmail(cleanEmail)) {
+    if (cleanEmail.length > 160 || !isValidEmail(cleanEmail)) {
       return res.status(400).json({ error: "Please enter a valid email address." });
     }
     if (phoneDigits.length < 10 || phoneDigits.length > 15) {
