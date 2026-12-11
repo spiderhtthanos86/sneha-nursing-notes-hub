@@ -42,7 +42,7 @@ const EMPTY_FORM = {
   isActive: true,
 };
 
-async function uploadPdfDirectToB2(file, folder, adminKey) {
+async function uploadPdfDirectToStorage(file, folder, adminKey, onProgress) {
   const res = await fetch("/api/admin/upload-url", {
     method: "POST",
     headers: {
@@ -61,19 +61,37 @@ async function uploadPdfDirectToB2(file, folder, adminKey) {
     throw new Error(data.error || "Could not prepare file upload.");
   }
 
-  const putRes = await fetch(data.uploadUrl, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/pdf",
-    },
-    body: file,
-  });
+  await new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", data.uploadUrl, true);
+    xhr.setRequestHeader("Content-Type", "application/pdf");
 
-  if (!putRes.ok) {
-    throw new Error(
-      `Direct upload to storage failed (HTTP ${putRes.status}). Please try again.`
-    );
-  }
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && typeof onProgress === "function") {
+        const pct = Math.min(100, Math.round((event.loaded / event.total) * 100));
+        onProgress(pct);
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (typeof onProgress === "function") onProgress(100);
+        resolve();
+      } else {
+        reject(
+          new Error(
+            `Direct upload to storage failed (HTTP ${xhr.status}). Please try again.`
+          )
+        );
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new Error("Network error during PDF upload. Please try again."));
+    };
+
+    xhr.send(file);
+  });
 
   return data.fileKey;
 }
@@ -97,6 +115,7 @@ export default function AdminPage() {
 
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState("");
+  const [uploadProgress, setUploadProgress] = useState(null);
   const [formError, setFormError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
@@ -198,18 +217,29 @@ export default function AdminPage() {
       let finalSampleB2Key = form.sampleB2Key.trim();
 
       if (paidPdfFile) {
-        setSaveStatus("Uploading paid PDF securely to Backblaze B2...");
-        finalB2Key = await uploadPdfDirectToB2(paidPdfFile, "notes", adminKey);
+        setSaveStatus("Uploading paid PDF...");
+        setUploadProgress({ label: "Uploading Paid PDF", percent: 0 });
+        finalB2Key = await uploadPdfDirectToStorage(
+          paidPdfFile,
+          "notes",
+          adminKey,
+          (pct) => setUploadProgress({ label: "Uploading Paid PDF", percent: pct })
+        );
       }
 
       if (samplePdfFile) {
         setSaveStatus("Uploading 2-page free sample PDF...");
-        finalSampleB2Key = await uploadPdfDirectToB2(
+        setUploadProgress({ label: "Uploading Free Sample PDF", percent: 0 });
+        finalSampleB2Key = await uploadPdfDirectToStorage(
           samplePdfFile,
           "samples",
-          adminKey
+          adminKey,
+          (pct) =>
+            setUploadProgress({ label: "Uploading Free Sample PDF", percent: pct })
         );
       }
+
+      setUploadProgress(null);
 
       setSaveStatus(
         editingId ? "Updating note details..." : "Publishing note to website..."
@@ -263,6 +293,7 @@ export default function AdminPage() {
     } finally {
       setSaving(false);
       setSaveStatus("");
+      setUploadProgress(null);
     }
   }
 
@@ -599,8 +630,8 @@ export default function AdminPage() {
                         1. Full Paid PDF File {!editingId && "*"}
                       </label>
                       <p className="text-[11px] text-medmuted mb-2.5">
-                        Uploaded privately to Backblaze B2. Students only get a
-                        15-min link after Razorpay payment.
+                        Stored privately in secure cloud storage. Students only
+                        get a 15-min link after Razorpay payment.
                       </p>
                       <input
                         type="file"
@@ -648,6 +679,21 @@ export default function AdminPage() {
                       ) : null}
                     </div>
                   </div>
+
+                  {uploadProgress && (
+                    <div className="p-3.5 rounded-xl bg-[#f4f9fe] border border-[#cde2f5]">
+                      <div className="flex justify-between items-center text-[12px] font-bold text-navy mb-1.5">
+                        <span>{uploadProgress.label}</span>
+                        <span className="text-medblue">{uploadProgress.percent}%</span>
+                      </div>
+                      <div className="w-full h-2.5 bg-[#dcebf7] rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-medgreen transition-all duration-150 rounded-full"
+                          style={{ width: `${uploadProgress.percent}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   <div className="pt-2 flex flex-wrap items-center gap-3">
                     <button
@@ -743,7 +789,7 @@ export default function AdminPage() {
                             </div>
                             <div className="text-[11px] text-[#55708a] mt-1 inline-flex items-center gap-1">
                               <FileText className="w-3 h-3" />
-                              B2 File: {note.b2FileKey}
+                              PDF File: {note.b2FileKey}
                             </div>
                           </div>
                         </div>
