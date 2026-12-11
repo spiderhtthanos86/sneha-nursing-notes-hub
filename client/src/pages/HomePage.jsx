@@ -11,7 +11,6 @@ import {
   Sparkles,
 } from "lucide-react";
 import CheckoutModal from "../components/CheckoutModal";
-import { PREVIEW_NOTES } from "../data/previewNotes";
 
 const SUBJECT_PILLS = [
   "All",
@@ -84,7 +83,6 @@ export default function HomePage() {
   const [selectedSubject, setSelectedSubject] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
-  const [isFallbackMode, setIsFallbackMode] = useState(false);
   const [fetchError, setFetchError] = useState("");
   const [selectedNote, setSelectedNote] = useState(null);
 
@@ -108,26 +106,10 @@ export default function HomePage() {
         }
 
         setNotes(Array.isArray(data.notes) ? data.notes : []);
-        setIsFallbackMode(false);
       } catch (err) {
         if (err.name === "AbortError") return;
-        // Show clearly labeled sample preview catalog if backend/DB is not connected yet
-        const filtered = PREVIEW_NOTES.filter((item) => {
-          const matchesSubject =
-            selectedSubject === "All" ||
-            item.subject.toLowerCase() === selectedSubject.toLowerCase();
-          const q = searchQuery.trim().toLowerCase();
-          const matchesSearch =
-            !q ||
-            item.title.toLowerCase().includes(q) ||
-            item.subject.toLowerCase().includes(q) ||
-            item.semesterOrExam.toLowerCase().includes(q) ||
-            item.description.toLowerCase().includes(q);
-          return matchesSubject && matchesSearch;
-        });
-        setNotes(filtered);
-        setIsFallbackMode(true);
-        setFetchError(err.message);
+        setNotes([]);
+        setFetchError(err.message || "Unable to load notes catalog.");
       } finally {
         setLoading(false);
       }
@@ -305,16 +287,9 @@ export default function HomePage() {
             </p>
           </div>
 
-          {isFallbackMode && (
-            <div className="mb-5 p-3.5 rounded-xl bg-[#fff8e1] border border-[#f5d46b] text-[#6d4c00] text-[12px] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <span>
-                <b>Catalog Preview Notice:</b> Live database API unavailable (
-                {fetchError || "connect MONGODB_URI & run seed.js"}). Showing
-                sample catalog cards for UI preview.
-              </span>
-              <span className="text-[11px] font-bold uppercase tracking-wider shrink-0">
-                Setup Mode
-              </span>
+          {fetchError && (
+            <div className="mb-5 p-3.5 rounded-xl bg-[#fff1f4] border border-[#f8c7d4] text-[#9e1c40] text-[12px]">
+              Unable to load notes right now: {fetchError}
             </div>
           )}
 
@@ -374,22 +349,37 @@ export default function HomePage() {
             </div>
           ) : notes.length === 0 ? (
             <div className="bg-white border border-[#e0eaf2] rounded-[13px] p-10 text-center">
-              <p className="text-navy font-bold text-[16px] mb-1">
-                No nursing notes matched your filter.
-              </p>
-              <p className="text-medmuted text-[13px] mb-4">
-                Try clearing your search or choosing &ldquo;All&rdquo; subjects.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedSubject("All");
-                  setSearchQuery("");
-                }}
-                className="bg-navy text-white font-bold text-[12px] px-4 py-2.5 rounded-lg cursor-pointer"
-              >
-                Reset Filters
-              </button>
+              {selectedSubject === "All" && !searchQuery.trim() ? (
+                <>
+                  <p className="text-navy font-bold text-[16px] mb-1">
+                    Nursing PDF notes are being added shortly.
+                  </p>
+                  <p className="text-medmuted text-[13px]">
+                    Please check back soon or visit our YouTube channel for free
+                    nursing lectures.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-navy font-bold text-[16px] mb-1">
+                    No nursing notes matched your filter.
+                  </p>
+                  <p className="text-medmuted text-[13px] mb-4">
+                    Try clearing your search or choosing &ldquo;All&rdquo;
+                    subjects.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedSubject("All");
+                      setSearchQuery("");
+                    }}
+                    className="bg-navy text-white font-bold text-[12px] px-4 py-2.5 rounded-lg cursor-pointer"
+                  >
+                    Reset Filters
+                  </button>
+                </>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
