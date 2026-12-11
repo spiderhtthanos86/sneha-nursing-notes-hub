@@ -1,3 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+
+Sitemap: https://sneha-nursing-notes-hub.vercel.app/sitemap.xml
