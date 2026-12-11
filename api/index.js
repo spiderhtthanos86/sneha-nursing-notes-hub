@@ -13,6 +13,7 @@ const connectDB = require("./config/db");
 const notesRoutes = require("./routes/notes");
 const ordersRoutes = require("./routes/orders");
 const adminRoutes = require("./routes/admin");
+const youtubeRoutes = require("./routes/youtube");
 
 const app = express();
 
@@ -71,6 +72,7 @@ async function requireDatabase(_req, res, next) {
 app.use("/api/notes", requireDatabase, notesRoutes);
 app.use("/api/orders", requireDatabase, ordersRoutes);
 app.use("/api/admin", requireDatabase, adminRoutes);
+app.use("/api/youtube", youtubeRoutes);
 
 app.use("/api/*", (_req, res) => {
   res.status(404).json({ error: "API route not found." });

@@ -85,6 +85,16 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
   const [selectedNote, setSelectedNote] = useState(null);
+  const [youtubeVideos, setYoutubeVideos] = useState([]);
+
+  useEffect(() => {
+    fetch("/api/youtube")
+      .then((r) => (r.ok ? r.json() : { videos: [] }))
+      .then((d) => {
+        if (Array.isArray(d.videos)) setYoutubeVideos(d.videos);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -582,6 +592,56 @@ export default function HomePage() {
             Subscribe on YouTube ↗
           </a>
         </div>
+
+        {youtubeVideos.length > 0 && (
+          <div className="wrap mt-8">
+            <div className="text-[11px] tracking-[1.8px] uppercase font-bold text-[#ffdf72] mb-3.5">
+              LATEST LECTURES &amp; SHORTS FROM OUR CHANNEL
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {youtubeVideos.map((video) => (
+                <a
+                  key={video.id}
+                  href={video.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="bg-white text-navy rounded-[13px] overflow-hidden border border-[#ffffff2b] shadow-lg hover:-translate-y-0.5 transition-transform flex flex-col"
+                >
+                  <div className="relative aspect-video bg-[#082d5a] overflow-hidden">
+                    <img
+                      src={video.thumbnailUrl}
+                      alt={video.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/20">
+                      <span className="w-11 h-8 rounded-lg bg-[#f12c40] text-white grid place-items-center text-[14px] shadow-md">
+                        ▶
+                      </span>
+                    </span>
+                  </div>
+                  <div className="p-3.5 flex-1 flex flex-col">
+                    <h3 className="text-[13px] font-bold text-navy leading-snug line-clamp-2 mb-2">
+                      {video.title}
+                    </h3>
+                    <div className="mt-auto flex items-center justify-between text-[11px] text-medmuted">
+                      <span>
+                        {new Date(video.publishedAt).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </span>
+                      <span className="text-[#f12c40] font-bold">
+                        Watch ↗
+                      </span>
+                    </div>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* ABOUT PREVIEW */}
