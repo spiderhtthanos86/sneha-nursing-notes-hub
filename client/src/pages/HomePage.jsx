@@ -208,6 +208,85 @@ export default function HomePage() {
         </div>
       </div>
 
+      {/* YOUTUBE BANNER & LATEST VIDEOS */}
+      <section className="yt-banner py-12 border-t border-[#1e5794]" id="youtube">
+        <div className="wrap flex flex-col md:flex-row items-start md:items-center gap-6">
+          <div className="w-[70px] h-[52px] bg-[#f12c40] rounded-[14px] grid place-items-center text-[26px] shrink-0">
+            ▶
+          </div>
+          <div>
+            <span className="text-[10px] tracking-[2px] text-[#ffdf72] font-bold uppercase">
+              WATCH • LEARN • REVISE
+            </span>
+            <h2 className="text-[26px] md:text-[29px] font-bold my-1.5">
+              Continue learning on YouTube
+            </h2>
+            <p className="text-[#e0efff] text-[13px] leading-[1.6] max-w-[600px]">
+              Visit Sneha e-Medical Classes for nursing lectures, exam
+              preparation and subject-wise playlists.
+            </p>
+          </div>
+          <a
+            href="https://www.youtube.com/@snehaemedicalclasses"
+            target="_blank"
+            rel="noreferrer"
+            className="md:ml-auto whitespace-nowrap rounded-lg px-5 py-3.5 font-bold text-[13px] bg-[#f12c40] text-white hover:brightness-95 transition"
+          >
+            Subscribe on YouTube ↗
+          </a>
+        </div>
+
+        {youtubeVideos.length > 0 && (
+          <div className="wrap mt-8">
+            <div className="text-[11px] tracking-[1.8px] uppercase font-bold text-[#ffdf72] mb-3.5">
+              LATEST LECTURES &amp; SHORTS FROM OUR CHANNEL
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {youtubeVideos.map((video) => (
+                <a
+                  key={video.id}
+                  href={video.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="bg-white text-navy rounded-[13px] overflow-hidden border border-[#ffffff2b] shadow-lg hover:-translate-y-0.5 transition-transform flex flex-col"
+                >
+                  <div className="relative aspect-video bg-[#082d5a] overflow-hidden">
+                    <img
+                      src={video.thumbnailUrl}
+                      alt={video.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/20">
+                      <span className="w-11 h-8 rounded-lg bg-[#f12c40] text-white grid place-items-center text-[14px] shadow-md">
+                        ▶
+                      </span>
+                    </span>
+                  </div>
+                  <div className="p-3.5 flex-1 flex flex-col">
+                    <h3 className="text-[13px] font-bold text-navy leading-snug line-clamp-2 mb-2">
+                      {video.title}
+                    </h3>
+                    <div className="mt-auto flex items-center justify-between text-[11px] text-medmuted">
+                      <span>
+                        {new Date(video.publishedAt).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </span>
+                      <span className="text-[#f12c40] font-bold">
+                        Watch ↗
+                      </span>
+                    </div>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
       {/* SERVICES SECTION */}
       <section id="services" className="py-14 md:py-16">
         <div className="wrap">
@@ -563,85 +642,6 @@ export default function HomePage() {
             ))}
           </div>
         </div>
-      </section>
-
-      {/* YOUTUBE BANNER */}
-      <section className="yt-banner py-14" id="youtube">
-        <div className="wrap flex flex-col md:flex-row items-start md:items-center gap-6">
-          <div className="w-[70px] h-[52px] bg-[#f12c40] rounded-[14px] grid place-items-center text-[26px] shrink-0">
-            ▶
-          </div>
-          <div>
-            <span className="text-[10px] tracking-[2px] text-[#ffdf72] font-bold uppercase">
-              WATCH • LEARN • REVISE
-            </span>
-            <h2 className="text-[26px] md:text-[29px] font-bold my-1.5">
-              Continue learning on YouTube
-            </h2>
-            <p className="text-[#e0efff] text-[13px] leading-[1.6] max-w-[600px]">
-              Visit Sneha e-Medical Classes for nursing lectures, exam
-              preparation and subject-wise playlists.
-            </p>
-          </div>
-          <a
-            href="https://www.youtube.com/@snehaemedicalclasses"
-            target="_blank"
-            rel="noreferrer"
-            className="md:ml-auto whitespace-nowrap rounded-lg px-5 py-3.5 font-bold text-[13px] bg-[#f12c40] text-white hover:brightness-95 transition"
-          >
-            Subscribe on YouTube ↗
-          </a>
-        </div>
-
-        {youtubeVideos.length > 0 && (
-          <div className="wrap mt-8">
-            <div className="text-[11px] tracking-[1.8px] uppercase font-bold text-[#ffdf72] mb-3.5">
-              LATEST LECTURES &amp; SHORTS FROM OUR CHANNEL
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {youtubeVideos.map((video) => (
-                <a
-                  key={video.id}
-                  href={video.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="bg-white text-navy rounded-[13px] overflow-hidden border border-[#ffffff2b] shadow-lg hover:-translate-y-0.5 transition-transform flex flex-col"
-                >
-                  <div className="relative aspect-video bg-[#082d5a] overflow-hidden">
-                    <img
-                      src={video.thumbnailUrl}
-                      alt={video.title}
-                      loading="lazy"
-                      className="w-full h-full object-cover"
-                    />
-                    <span className="absolute inset-0 flex items-center justify-center bg-black/20">
-                      <span className="w-11 h-8 rounded-lg bg-[#f12c40] text-white grid place-items-center text-[14px] shadow-md">
-                        ▶
-                      </span>
-                    </span>
-                  </div>
-                  <div className="p-3.5 flex-1 flex flex-col">
-                    <h3 className="text-[13px] font-bold text-navy leading-snug line-clamp-2 mb-2">
-                      {video.title}
-                    </h3>
-                    <div className="mt-auto flex items-center justify-between text-[11px] text-medmuted">
-                      <span>
-                        {new Date(video.publishedAt).toLocaleDateString("en-IN", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                      </span>
-                      <span className="text-[#f12c40] font-bold">
-                        Watch ↗
-                      </span>
-                    </div>
-                  </div>
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
       </section>
 
       {/* ABOUT PREVIEW */}
