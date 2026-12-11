@@ -53,9 +53,9 @@ const GALLERY_ITEMS = [
     caption: "Student learning",
   },
   {
-    src: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=700&q=80",
-    alt: "Graduation",
-    caption: "Academic success",
+    src: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=700&q=80",
+    alt: "Clinical training",
+    caption: "Clinical excellence",
   },
 ];
 
