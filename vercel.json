@@ -27,24 +27,8 @@
       "destination": { "service": "api" }
     },
     {
-      "source": "/assets/(.*)",
-      "destination": { "service": "client" }
-    },
-    {
-      "source": "/samples/(.*)",
-      "destination": { "service": "client" }
-    },
-    {
-      "source": "/robots.txt",
-      "destination": { "service": "client" }
-    },
-    {
-      "source": "/sitemap.xml",
-      "destination": { "service": "client" }
-    },
-    {
       "source": "/(.*)",
-      "destination": { "service": "client", "path": "/index.html" }
+      "destination": { "service": "client" }
     }
   ]
 }
