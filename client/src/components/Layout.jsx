@@ -1,0 +1,210 @@
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Download, Menu, X } from "lucide-react";
+
+const SECTION_LINKS = [
+  { label: "Home", hash: "#home" },
+  { label: "Services", hash: "#services" },
+  { label: "Notes", hash: "#notes" },
+  { label: "Courses", hash: "#courses" },
+  { label: "Gallery", hash: "#gallery" },
+  { label: "YouTube", hash: "#youtube" },
+  { label: "About", hash: "#about" },
+  { label: "Contact", hash: "#contact" },
+];
+
+export default function Layout({ children }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  function handleSectionNav(e, hash) {
+    e.preventDefault();
+    setMenuOpen(false);
+    const targetId = hash.replace("#", "");
+    if (location.pathname !== "/") {
+      navigate("/" + hash);
+      setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) el.scrollIntoView({ behavior: "smooth" });
+      }, 120);
+      return;
+    }
+    const el = document.getElementById(targetId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-white text-medtext">
+      {/* Top Bar matching original index.html */}
+      <div className="bg-navy-top text-[#e8f4ff] text-[12px] py-[9px]">
+        <div className="wrap flex justify-between items-center gap-3">
+          <span className="hidden sm:inline">
+            ✉ Support: snehamedicalstudyhub@gmail.com
+          </span>
+          <span className="mx-auto sm:mx-0">
+            ▶ YouTube Channel &nbsp;|&nbsp; Instant PDF Delivery • Learn • Prepare • Excel
+          </span>
+        </div>
+      </div>
+
+      {/* Sticky Header */}
+      <header className="sticky top-0 z-30 bg-[#ffffffed] backdrop-blur-md shadow-[0_3px_16px_#173d5b12]">
+        <div className="wrap h-[76px] md:h-[82px] flex items-center justify-between gap-4 relative">
+          <Link
+            to="/"
+            className="flex items-center gap-3 shrink-0"
+            onClick={() => setMenuOpen(false)}
+          >
+            <img
+              src="/assets/sneha-youtube-logo.jpg"
+              alt="Sneha e-Medical Classes logo"
+              className="w-12 h-12 md:w-[58px] md:h-[58px] object-cover rounded-full border-2 border-[#f5d46b] block"
+            />
+            <div>
+              <strong className="block text-[14px] md:text-[18px] text-navy leading-tight">
+                Sneha E Medical Classes
+              </strong>
+              <small className="block text-[9px] md:text-[10px] tracking-[2px] text-medpink font-bold uppercase">
+                NURSING NOTES HUB
+              </small>
+            </div>
+          </Link>
+
+          {/* Desktop Navigation */}
+          <nav className="hidden lg:flex items-center gap-5 text-[13px] font-bold">
+            {SECTION_LINKS.map((item) => (
+              <a
+                key={item.hash}
+                href={`/${item.hash}`}
+                onClick={(e) => handleSectionNav(e, item.hash)}
+                className="hover:text-medpink transition-colors"
+              >
+                {item.label}
+              </a>
+            ))}
+            <Link
+              to="/recover"
+              className="inline-flex items-center gap-1.5 bg-[#eaf4fb] hover:bg-[#d8ecfb] text-navy border border-[#cfe3f4] px-3.5 py-2 rounded-lg text-[12px] font-bold transition-colors"
+            >
+              <Download className="w-3.5 h-3.5 text-medblue" />
+              Download Again / Find Order
+            </Link>
+          </nav>
+
+          {/* Mobile Actions */}
+          <div className="flex lg:hidden items-center gap-2">
+            <Link
+              to="/recover"
+              className="inline-flex items-center gap-1 bg-[#eaf4fb] text-navy border border-[#cfe3f4] px-2.5 py-2 rounded-lg text-[11px] font-bold"
+            >
+              <Download className="w-3.5 h-3.5 text-medblue" />
+              Find Order
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label="Toggle navigation menu"
+              className="bg-[#eaf4fb] text-navy p-2.5 rounded-lg border-0 cursor-pointer"
+            >
+              {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+
+          {/* Mobile Drawer */}
+          {menuOpen && (
+            <nav className="lg:hidden absolute top-[76px] left-0 right-0 bg-white px-[4%] py-4 shadow-[0_12px_20px_#12365b20] flex flex-col gap-1 border-t border-[#e1ebf3] z-40">
+              {SECTION_LINKS.map((item) => (
+                <a
+                  key={item.hash}
+                  href={`/${item.hash}`}
+                  onClick={(e) => handleSectionNav(e, item.hash)}
+                  className="py-2.5 px-2 text-[14px] font-bold text-navy hover:text-medpink rounded-md hover:bg-medpale"
+                >
+                  {item.label}
+                </a>
+              ))}
+              <Link
+                to="/recover"
+                onClick={() => setMenuOpen(false)}
+                className="mt-2 inline-flex items-center justify-center gap-2 bg-navy text-white py-2.5 px-4 rounded-lg text-[13px] font-bold"
+              >
+                <Download className="w-4 h-4 text-medgold" />
+                Download Again / Find Order
+              </Link>
+            </nav>
+          )}
+        </div>
+      </header>
+
+      <main className="flex-1">{children}</main>
+
+      {/* Footer matching original dark navy + compliance links */}
+      <footer className="bg-navy-deep text-[#e5f3ff] py-8 text-[12px]">
+        <div className="wrap flex flex-col gap-5">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
+            <Link to="/" className="flex items-center gap-3">
+              <img
+                src="/assets/sneha-youtube-logo.jpg"
+                alt="Sneha e-Medical Classes"
+                className="w-10 h-10 rounded-full object-cover border border-[#f5d46b]"
+              />
+              <div>
+                <b className="block text-[13px] text-white">
+                  Sneha e-Medical Classes · Nursing Notes Hub
+                </b>
+                <span className="text-[11px] text-[#b9d9f7]">
+                  Instant Digital PDF Study Material for B.Sc. Nursing, GNM & NORCET
+                </span>
+              </div>
+            </Link>
+
+            <div className="flex flex-wrap gap-x-5 gap-y-2 font-medium">
+              <Link to="/" className="hover:text-medgold transition-colors">
+                Storefront
+              </Link>
+              <Link to="/recover" className="hover:text-medgold transition-colors">
+                Find My Order
+              </Link>
+              <Link to="/about" className="hover:text-medgold transition-colors">
+                About Us
+              </Link>
+              <Link to="/contact" className="hover:text-medgold transition-colors">
+                Contact Us
+              </Link>
+              <a
+                href="https://www.youtube.com/@snehaemedicalclasses"
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-medgold transition-colors"
+              >
+                YouTube ↗
+              </a>
+            </div>
+          </div>
+
+          <div className="border-t border-[#18477b] pt-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-[11px] text-[#b9d9f7]">
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+              <Link to="/privacy-policy" className="hover:text-white transition-colors">
+                Privacy Policy
+              </Link>
+              <Link to="/terms" className="hover:text-white transition-colors">
+                Terms &amp; Conditions
+              </Link>
+              <Link to="/refund-policy" className="hover:text-white transition-colors">
+                Refund &amp; Cancellation Policy
+              </Link>
+            </div>
+            <span>
+              © {new Date().getFullYear()} Sneha e-Medical Classes. All rights reserved.
+            </span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

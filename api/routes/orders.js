@@ -1,0 +1,312 @@
+const crypto = require("crypto");
+const express = require("express");
+const mongoose = require("mongoose");
+const Note = require("../models/Note");
+const Order = require("../models/Order");
+const { createPresignedPdfUrl, PRESIGN_EXPIRY_SECONDS } = require("../config/b2");
+const {
+  getRazorpayClient,
+  verifyPaymentSignature,
+  verifyWebhookSignature,
+} = require("../config/razorpay");
+
+const router = express.Router();
+
+function normalizePhoneDigits(phone) {
+  return String(phone || "").replace(/\D/g, "");
+}
+
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
+}
+
+async function generateUniqueOrderNumber() {
+  const year = new Date().getFullYear();
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const num = crypto.randomInt(1000, 10000);
+    const candidate = `SNH-${year}-${num}`;
+    const existing = await Order.exists({ orderNumber: candidate });
+    if (!existing) return candidate;
+  }
+  const suffix = crypto.randomBytes(3).toString("hex").toUpperCase();
+  return `SNH-${year}-${suffix}`;
+}
+
+/**
+ * POST /api/orders/create
+ * Create a PENDING guest order and corresponding Razorpay order.
+ */
+router.post("/create", async (req, res, next) => {
+  try {
+    const { noteId, buyerName, buyerEmail, buyerPhone } = req.body || {};
+
+    if (!noteId || !mongoose.Types.ObjectId.isValid(noteId)) {
+      return res.status(400).json({ error: "Please select a valid nursing note." });
+    }
+
+    const cleanName = String(buyerName || "").trim();
+    const cleanEmail = String(buyerEmail || "").trim().toLowerCase();
+    const cleanPhone = String(buyerPhone || "").trim();
+    const phoneDigits = normalizePhoneDigits(cleanPhone);
+
+    if (cleanName.length < 2) {
+      return res.status(400).json({ error: "Please enter your full name." });
+    }
+    if (!isValidEmail(cleanEmail)) {
+      return res.status(400).json({ error: "Please enter a valid email address." });
+    }
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      return res.status(400).json({ error: "Please enter a valid 10-digit phone or WhatsApp number." });
+    }
+
+    const note = await Note.findOne({ _id: noteId, isActive: true }).select("-b2FileKey");
+    if (!note) {
+      return res.status(404).json({ error: "Selected note was not found or is unavailable." });
+    }
+
+    const orderNumber = await generateUniqueOrderNumber();
+    const amountPaise = Math.round(note.priceInr * 100);
+
+    const razorpay = getRazorpayClient();
+    const razorpayOrder = await razorpay.orders.create({
+      amount: amountPaise,
+      currency: "INR",
+      receipt: orderNumber,
+      notes: {
+        orderNumber,
+        noteId: String(note._id),
+        noteTitle: note.title,
+        buyerEmail: cleanEmail,
+      },
+    });
+
+    const order = await Order.create({
+      orderNumber,
+      noteId: note._id,
+      buyerName: cleanName,
+      buyerEmail: cleanEmail,
+      buyerPhone: cleanPhone,
+      amountInr: note.priceInr,
+      razorpayOrderId: razorpayOrder.id,
+      status: "PENDING",
+    });
+
+    return res.status(201).json({
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+      razorpayOrderId: razorpayOrder.id,
+      amount: razorpayOrder.amount,
+      currency: "INR",
+      keyId: process.env.RAZORPAY_KEY_ID,
+      noteTitle: note.title,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/orders/verify
+ * Verify Razorpay HMAC signature, mark order PAID, increment downloadCount,
+ * and issue a 15-minute Backblaze B2 presigned download URL.
+ */
+router.post("/verify", async (req, res, next) => {
+  try {
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
+
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      return res.status(400).json({ error: "Missing Razorpay payment verification parameters." });
+    }
+
+    const isValid = verifyPaymentSignature(
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature
+    );
+
+    if (!isValid) {
+      await Order.findOneAndUpdate(
+        { razorpayOrderId: razorpay_order_id, status: "PENDING" },
+        { status: "FAILED" }
+      );
+      return res.status(400).json({ error: "Payment signature verification failed." });
+    }
+
+    const existingOrder = await Order.findOne({ razorpayOrderId: razorpay_order_id });
+    if (!existingOrder) {
+      return res.status(404).json({ error: "Order not found for this payment." });
+    }
+
+    const updatedOrder = await Order.findOneAndUpdate(
+      {
+        _id: existingOrder._id,
+        $expr: { $lt: ["$downloadCount", "$maxDownloads"] },
+      },
+      {
+        $set: {
+          status: "PAID",
+          razorpayPaymentId: razorpay_payment_id,
+          razorpaySignature: razorpay_signature,
+        },
+        $inc: { downloadCount: 1 },
+      },
+      { new: true }
+    );
+
+    if (!updatedOrder) {
+      return res.status(403).json({
+        error: `Download limit (${existingOrder.maxDownloads}) reached for order ${existingOrder.orderNumber}.`,
+      });
+    }
+
+    const note = await Note.findById(updatedOrder.noteId).select("+b2FileKey");
+    if (!note) {
+      return res.status(404).json({ error: "Associated note file was not found." });
+    }
+
+    const downloadUrl = await createPresignedPdfUrl(note.b2FileKey, note.slug || note.title);
+
+    return res.json({
+      success: true,
+      orderNumber: updatedOrder.orderNumber,
+      noteTitle: note.title,
+      downloadUrl,
+      expiresInSeconds: PRESIGN_EXPIRY_SECONDS,
+      downloadCount: updatedOrder.downloadCount,
+      maxDownloads: updatedOrder.maxDownloads,
+      remainingDownloads: Math.max(0, updatedOrder.maxDownloads - updatedOrder.downloadCount),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/orders/webhook
+ * Backup Razorpay webhook handler for payment.captured and payment.failed events.
+ */
+router.post("/webhook", async (req, res, next) => {
+  try {
+    const signature = req.headers["x-razorpay-signature"];
+    const rawBody = req.rawBody;
+
+    if (!verifyWebhookSignature(rawBody, signature)) {
+      return res.status(400).json({ error: "Invalid webhook signature." });
+    }
+
+    const event = req.body;
+    const paymentEntity = event?.payload?.payment?.entity;
+
+    if (event?.event === "payment.captured" && paymentEntity?.order_id) {
+      await Order.findOneAndUpdate(
+        { razorpayOrderId: paymentEntity.order_id },
+        {
+          $set: {
+            status: "PAID",
+            razorpayPaymentId: paymentEntity.id,
+          },
+        }
+      );
+    } else if (event?.event === "payment.failed" && paymentEntity?.order_id) {
+      await Order.findOneAndUpdate(
+        { razorpayOrderId: paymentEntity.order_id, status: "PENDING" },
+        {
+          $set: {
+            status: "FAILED",
+            razorpayPaymentId: paymentEntity.id,
+          },
+        }
+      );
+    }
+
+    return res.json({ received: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/orders/recover
+ * Guest re-download endpoint verifying orderNumber + buyerEmail/buyerPhone (capped at maxDownloads).
+ */
+router.post("/recover", async (req, res, next) => {
+  try {
+    const { orderNumber, identifier, buyerEmail, buyerPhone } = req.body || {};
+
+    const cleanOrderNumber = String(orderNumber || "").trim().toUpperCase();
+    const contactInput = String(identifier || buyerEmail || buyerPhone || "").trim();
+
+    if (!cleanOrderNumber || !contactInput) {
+      return res.status(400).json({
+        error: "Please enter both your Order ID and Email or Phone number.",
+      });
+    }
+
+    const order = await Order.findOne({ orderNumber: cleanOrderNumber });
+    if (!order) {
+      return res.status(404).json({
+        error: "No matching order found. Please check your Order ID and Email/Phone.",
+      });
+    }
+
+    const lowerContact = contactInput.toLowerCase();
+    const contactDigits = normalizePhoneDigits(contactInput);
+    const storedDigits = normalizePhoneDigits(order.buyerPhone);
+
+    const emailMatches = order.buyerEmail === lowerContact;
+    const phoneMatches =
+      contactDigits.length >= 10 &&
+      (storedDigits === contactDigits ||
+        storedDigits.slice(-10) === contactDigits.slice(-10));
+
+    if (!emailMatches && !phoneMatches) {
+      return res.status(404).json({
+        error: "No matching order found. Please check your Order ID and Email/Phone.",
+      });
+    }
+
+    if (order.status !== "PAID") {
+      return res.status(400).json({
+        error: "Payment for this order is not completed yet.",
+      });
+    }
+
+    const updatedOrder = await Order.findOneAndUpdate(
+      {
+        _id: order._id,
+        status: "PAID",
+        $expr: { $lt: ["$downloadCount", "$maxDownloads"] },
+      },
+      { $inc: { downloadCount: 1 } },
+      { new: true }
+    );
+
+    if (!updatedOrder) {
+      return res.status(403).json({
+        error: `Download limit (${order.maxDownloads}/${order.maxDownloads}) reached for this order. Contact support if you need help.`,
+      });
+    }
+
+    const note = await Note.findById(updatedOrder.noteId).select("+b2FileKey");
+    if (!note) {
+      return res.status(404).json({ error: "Associated PDF note was not found." });
+    }
+
+    const downloadUrl = await createPresignedPdfUrl(note.b2FileKey, note.slug || note.title);
+
+    return res.json({
+      success: true,
+      orderNumber: updatedOrder.orderNumber,
+      noteTitle: note.title,
+      downloadUrl,
+      expiresInSeconds: PRESIGN_EXPIRY_SECONDS,
+      downloadCount: updatedOrder.downloadCount,
+      maxDownloads: updatedOrder.maxDownloads,
+      remainingDownloads: Math.max(0, updatedOrder.maxDownloads - updatedOrder.downloadCount),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+module.exports = router;

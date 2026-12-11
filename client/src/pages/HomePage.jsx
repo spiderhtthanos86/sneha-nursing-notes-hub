@@ -1,0 +1,730 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  CheckCircle2,
+  Eye,
+  FileText,
+  HelpCircle,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+} from "lucide-react";
+import CheckoutModal from "../components/CheckoutModal";
+import { PREVIEW_NOTES } from "../data/previewNotes";
+
+const SUBJECT_PILLS = [
+  "All",
+  "Anatomy & Physiology",
+  "Medical-Surgical Nursing",
+  "Pharmacology",
+  "OBG",
+  "Pediatrics",
+  "Community Health",
+];
+
+const COURSES = [
+  "GNM / ANM",
+  "B.Sc Nursing",
+  "Post Basic B.Sc Nursing",
+  "M.Sc Nursing",
+  "NORCET Preparation",
+  "UP CNET Preparation",
+];
+
+const GALLERY_ITEMS = [
+  {
+    src: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1000&q=80",
+    alt: "Healthcare learning",
+    caption: "Medical learning",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1584982751601-97dcc096659c?auto=format&fit=crop&w=700&q=80",
+    alt: "Healthcare books",
+    caption: "Study resources",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=700&q=80",
+    alt: "Laboratory",
+    caption: "Laboratory science",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=700&q=80",
+    alt: "Students learning",
+    caption: "Student learning",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=700&q=80",
+    alt: "Graduation",
+    caption: "Academic success",
+  },
+];
+
+const FAQS = [
+  {
+    q: "How do I receive my PDF notes after payment?",
+    a: "Immediately after your Razorpay UPI, Card, or NetBanking payment succeeds, a secure 15-minute direct download button appears right on your screen and starts downloading automatically.",
+  },
+  {
+    q: "Do I need to create an account or log in?",
+    a: "No! Nursing Notes Hub works with zero-login guest checkout. You only enter your Name, Email, and WhatsApp/Phone number so we can generate your unique Order ID (SNH-2026-XXXX).",
+  },
+  {
+    q: "What if I close the page or want to download again on my phone/laptop?",
+    a: "Click 'Download Again / Find Order' in the top bar anytime. Enter your Order ID and Email or Phone to generate a fresh 15-minute download link (up to 5 downloads per paid order).",
+  },
+  {
+    q: "Can I preview the quality before buying?",
+    a: "Yes! Every note card includes a 'Free Sample' button that opens a 2-page sample PDF preview in a new tab before you purchase.",
+  },
+];
+
+export default function HomePage() {
+  const [notes, setNotes] = useState([]);
+  const [selectedSubject, setSelectedSubject] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [isFallbackMode, setIsFallbackMode] = useState(false);
+  const [fetchError, setFetchError] = useState("");
+  const [selectedNote, setSelectedNote] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      setFetchError("");
+      try {
+        const params = new URLSearchParams();
+        if (selectedSubject !== "All") params.set("subject", selectedSubject);
+        if (searchQuery.trim()) params.set("search", searchQuery.trim());
+
+        const res = await fetch(`/api/notes?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || "Unable to load notes catalog.");
+        }
+
+        setNotes(Array.isArray(data.notes) ? data.notes : []);
+        setIsFallbackMode(false);
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        // Show clearly labeled sample preview catalog if backend/DB is not connected yet
+        const filtered = PREVIEW_NOTES.filter((item) => {
+          const matchesSubject =
+            selectedSubject === "All" ||
+            item.subject.toLowerCase() === selectedSubject.toLowerCase();
+          const q = searchQuery.trim().toLowerCase();
+          const matchesSearch =
+            !q ||
+            item.title.toLowerCase().includes(q) ||
+            item.subject.toLowerCase().includes(q) ||
+            item.semesterOrExam.toLowerCase().includes(q) ||
+            item.description.toLowerCase().includes(q);
+          return matchesSubject && matchesSearch;
+        });
+        setNotes(filtered);
+        setIsFallbackMode(true);
+        setFetchError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }, 180);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [selectedSubject, searchQuery]);
+
+  return (
+    <>
+      {/* HERO SECTION matching original index.html */}
+      <section className="hero-bg" id="home">
+        <div className="wrap min-h-[440px] grid grid-cols-1 md:grid-cols-[1.1fr_.9fr] items-center gap-6 relative z-10">
+          <div className="py-10 md:py-14">
+            <span className="inline-block border border-[#ffffff66] bg-[#ffffff16] rounded-full px-3.5 py-2 text-[10px] tracking-[1.7px] font-bold uppercase">
+              NURSING &amp; MEDICAL EDUCATION
+            </span>
+            <h1 className="text-[46px] sm:text-[56px] lg:text-[68px] leading-[1.04] tracking-[-2px] font-bold my-4">
+              Study Smart.
+              <br />
+              <span className="text-medgold">Achieve More.</span>
+            </h1>
+            <p className="max-w-[560px] text-[#e2f2ff] leading-[1.7] text-[15px]">
+              Your learning destination for exam-focused nursing PDF notes, free
+              2-page previews, instant Razorpay UPI delivery, and video lectures.
+            </p>
+            <div className="flex gap-3 flex-wrap mt-6">
+              <a
+                href="#notes"
+                className="inline-block rounded-lg px-5 py-3.5 font-bold text-[13px] bg-medgold text-[#16385c] hover:brightness-95 transition"
+              >
+                Explore Notes →
+              </a>
+              <a
+                href="https://www.youtube.com/@snehaemedicalclasses"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-block rounded-lg px-5 py-3.5 font-bold text-[13px] border border-[#ffffff8c] text-white bg-[#ffffff12] hover:bg-[#ffffff22] transition"
+              >
+                ▶ Watch on YouTube
+              </a>
+              <Link
+                to="/recover"
+                className="inline-block rounded-lg px-4 py-3.5 font-bold text-[13px] border border-[#ffffff50] text-[#e8f4ff] hover:bg-[#ffffff16] transition"
+              >
+                Find My Order
+              </Link>
+            </div>
+          </div>
+
+          <div className="h-[280px] md:h-[350px] grid place-items-center relative mb-6 md:mb-0">
+            <div className="hero-circle">
+              <span className="text-[64px] md:text-[90px] leading-none">⚕</span>
+              <small className="block text-[8px] md:text-[10px] tracking-[2px] font-bold -mt-6 md:-mt-10">
+                MEDICAL EDUCATION
+              </small>
+            </div>
+            <div className="hero-float hero-float-left">
+              <span className="block text-medpink text-[10px] mb-1.5">
+                ✦ STUDY LIBRARY
+              </span>
+              Anatomy • Physiology
+              <br />
+              MSN • OBG • Pharma
+            </div>
+            <div className="hero-float hero-float-right">
+              <span className="block text-medpink text-[10px] mb-1.5">
+                ♡ INSTANT PDF DELIVERY
+              </span>
+              No login • 5x Re-download
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* TRUST STRIP */}
+      <div className="bg-navy-deep py-3.5 px-3 text-[#eaf6ff] text-[12px] font-bold">
+        <div className="wrap flex justify-around gap-3 flex-wrap">
+          <span>✦ Quality Nursing Notes</span>
+          <span>✦ Instant Razorpay UPI Delivery</span>
+          <span>✦ Free 2-Page Sample Preview</span>
+          <span>✦ 5x Order ID Re-download</span>
+        </div>
+      </div>
+
+      {/* SERVICES SECTION */}
+      <section id="services" className="py-14 md:py-16">
+        <div className="wrap">
+          <div className="text-center mx-auto mb-9 max-w-[650px]">
+            <span className="text-[10px] tracking-[2px] text-medblue font-bold uppercase">
+              LEARN WITHOUT LIMITS
+            </span>
+            <h2 className="text-[30px] md:text-[34px] font-bold text-navy my-2.5">
+              Everything you need to{" "}
+              <span className="text-medpink">move forward</span>
+            </h2>
+            <p className="text-medmuted leading-[1.7] text-[14px]">
+              Explore structured study resources crafted for nursing and medical
+              students across India.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <article className="p-6 border border-[#e1ebf3] rounded-[13px] bg-gradient-to-br from-white to-[#f5faff]">
+              <div className="w-12 h-12 rounded-[14px] bg-[#e4f3ff] grid place-items-center text-[24px] mb-3.5">
+                ▤
+              </div>
+              <h3 className="text-[16px] font-bold text-navy mb-2">
+                Digital PDF Notes
+              </h3>
+              <p className="text-[12px] leading-[1.6] text-medmuted">
+                Subject-wise high-yield notes with instant download right after
+                checkout.
+              </p>
+            </article>
+
+            <article className="p-6 border border-[#e1ebf3] rounded-[13px] bg-gradient-to-br from-white to-[#f5faff]">
+              <div className="w-12 h-12 rounded-[14px] bg-[#e4f3ff] grid place-items-center text-[24px] mb-3.5">
+                ✎
+              </div>
+              <h3 className="text-[16px] font-bold text-navy mb-2">
+                Exam Preparation
+              </h3>
+              <p className="text-[12px] leading-[1.6] text-medmuted">
+                University question patterns and NORCET-ready bullet points for
+                fast revision.
+              </p>
+            </article>
+
+            <article className="p-6 border border-[#e1ebf3] rounded-[13px] bg-gradient-to-br from-white to-[#f5faff]">
+              <div className="w-12 h-12 rounded-[14px] bg-[#e4f3ff] grid place-items-center text-[24px] mb-3.5">
+                ▣
+              </div>
+              <h3 className="text-[16px] font-bold text-navy mb-2">
+                Courses &amp; Subjects
+              </h3>
+              <p className="text-[12px] leading-[1.6] text-medmuted">
+                Tailored for B.Sc. Nursing, GNM, Post Basic, and competitive
+                nursing exams.
+              </p>
+            </article>
+
+            <article className="p-6 border border-[#e1ebf3] rounded-[13px] bg-gradient-to-br from-white to-[#f5faff]">
+              <div className="w-12 h-12 rounded-[14px] bg-[#e4f3ff] grid place-items-center text-[24px] mb-3.5">
+                ▶
+              </div>
+              <h3 className="text-[16px] font-bold text-navy mb-2">
+                Video Lectures
+              </h3>
+              <p className="text-[12px] leading-[1.6] text-medmuted">
+                Pair your PDF notes with concept lectures on Sneha e-Medical
+                Classes YouTube.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      {/* STOREFRONT NOTES SECTION */}
+      <section className="bg-medpale py-14 md:py-16" id="notes">
+        <div className="wrap">
+          <div className="text-center mx-auto mb-8 max-w-[680px]">
+            <span className="text-[10px] tracking-[2px] text-medblue font-bold uppercase">
+              YOUR STUDY DESK
+            </span>
+            <h2 className="text-[30px] md:text-[34px] font-bold text-navy my-2.5">
+              Explore Nursing <span className="text-medpink">Notes</span>
+            </h2>
+            <p className="text-medmuted leading-[1.7] text-[14px]">
+              Preview a free 2-page sample, pay securely via Razorpay UPI/Card,
+              and download your PDF immediately — no login required.
+            </p>
+          </div>
+
+          {isFallbackMode && (
+            <div className="mb-5 p-3.5 rounded-xl bg-[#fff8e1] border border-[#f5d46b] text-[#6d4c00] text-[12px] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span>
+                <b>Catalog Preview Notice:</b> Live database API unavailable (
+                {fetchError || "connect MONGODB_URI & run seed.js"}). Showing
+                sample catalog cards for UI preview.
+              </span>
+              <span className="text-[11px] font-bold uppercase tracking-wider shrink-0">
+                Setup Mode
+              </span>
+            </div>
+          )}
+
+          {/* Search Bar & Subject Filter Pills */}
+          <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4 mb-5">
+            <div className="relative w-full md:w-[390px]">
+              <Search className="w-4 h-4 text-medmuted absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search notes, e.g. Anatomy, Pharmacology, NORCET..."
+                className="w-full pl-10 pr-4 py-3 border border-[#d5e3ef] bg-white rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+              />
+            </div>
+            <div className="text-[12px] font-bold text-medmuted">
+              {loading
+                ? "Loading nursing notes..."
+                : `${notes.length} ${notes.length === 1 ? "note" : "notes"} available`}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2 mb-7">
+            {SUBJECT_PILLS.map((subject) => {
+              const active = selectedSubject === subject;
+              return (
+                <button
+                  key={subject}
+                  type="button"
+                  onClick={() => setSelectedSubject(subject)}
+                  className={`px-3.5 py-2 rounded-full text-[12px] font-bold border transition-colors cursor-pointer ${
+                    active
+                      ? "bg-navy text-white border-navy"
+                      : "bg-white text-navy border-[#d5e3ef] hover:border-medblue hover:bg-[#eaf5ff]"
+                  }`}
+                >
+                  {subject}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Note Cards Grid */}
+          {loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[1, 2, 3, 4].map((skeleton) => (
+                <div
+                  key={skeleton}
+                  className="bg-white border border-[#e0eaf2] rounded-[13px] h-[360px] animate-pulse p-4"
+                >
+                  <div className="h-[110px] bg-[#eaf4fc] rounded-lg mb-4" />
+                  <div className="h-4 bg-[#eaf4fc] rounded w-3/4 mb-2" />
+                  <div className="h-3 bg-[#f1f6fb] rounded w-full mb-2" />
+                  <div className="h-3 bg-[#f1f6fb] rounded w-5/6" />
+                </div>
+              ))}
+            </div>
+          ) : notes.length === 0 ? (
+            <div className="bg-white border border-[#e0eaf2] rounded-[13px] p-10 text-center">
+              <p className="text-navy font-bold text-[16px] mb-1">
+                No nursing notes matched your filter.
+              </p>
+              <p className="text-medmuted text-[13px] mb-4">
+                Try clearing your search or choosing &ldquo;All&rdquo; subjects.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSubject("All");
+                  setSearchQuery("");
+                }}
+                className="bg-navy text-white font-bold text-[12px] px-4 py-2.5 rounded-lg cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {notes.map((note) => (
+                <article
+                  key={note._id || note.slug}
+                  className="bg-white border border-[#e0eaf2] rounded-[13px] overflow-hidden shadow-[0_7px_22px_#173d5b0b] flex flex-col hover:shadow-[0_12px_28px_#173d5b18] transition-shadow"
+                >
+                  {/* Card Cover Preview Header */}
+                  <div
+                    className="h-[132px] relative flex items-center justify-center overflow-hidden"
+                    style={{
+                      background:
+                        "radial-gradient(circle, #ffffff 0%, #e4f4ff 78%)",
+                    }}
+                  >
+                    {note.coverImageUrl ? (
+                      <img
+                        src={note.coverImageUrl}
+                        alt={note.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-[52px] select-none">
+                        {note.icon || "📘"}
+                      </span>
+                    )}
+
+                    <span className="absolute top-2.5 left-2.5 bg-white/95 text-navy border border-[#d6e7f5] px-2.5 py-1 rounded-full text-[9px] font-bold tracking-wider uppercase inline-flex items-center gap-1">
+                      <Sparkles className="w-3 h-3 text-medpink" />
+                      PDF Preview
+                    </span>
+
+                    <span className="absolute top-2.5 right-2.5 bg-[#eaf5ff] text-medblue px-2.5 py-1 rounded-full text-[10px] font-bold inline-flex items-center gap-1">
+                      <FileText className="w-3 h-3" />
+                      {note.pageCount} Pages
+                    </span>
+                  </div>
+
+                  {/* Card Body */}
+                  <div className="p-4 flex-1 flex flex-col">
+                    <div className="flex flex-wrap gap-1.5 mb-2">
+                      <span className="bg-[#f2f8fd] text-medblue border border-[#dcebf7] px-2 py-0.5 rounded text-[10px] font-bold">
+                        {note.subject}
+                      </span>
+                      <span className="bg-[#fff5f8] text-medpink border border-[#fbd9e5] px-2 py-0.5 rounded text-[10px] font-bold">
+                        {note.semesterOrExam}
+                      </span>
+                    </div>
+
+                    <h3 className="text-[15px] font-bold text-navy leading-snug mb-1.5">
+                      {note.title}
+                    </h3>
+                    <p className="text-[12px] leading-[1.5] text-medmuted mb-3">
+                      {note.description}
+                    </p>
+
+                    {Array.isArray(note.topicsCovered) &&
+                      note.topicsCovered.length > 0 && (
+                        <ul className="space-y-1 mb-4 text-[11px] text-[#355370]">
+                          {note.topicsCovered.slice(0, 4).map((topic, idx) => (
+                            <li key={idx} className="flex items-start gap-1.5">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-medgreen shrink-0 mt-0.5" />
+                              <span>{topic}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                    <div className="mt-auto pt-3 border-t border-[#edf4fa]">
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-[20px] font-bold text-medgreen">
+                          ₹{note.priceInr}
+                        </span>
+                        <span className="bg-[#eaf5ff] text-medblue px-2.5 py-1 rounded-full text-[9px] font-bold tracking-wide uppercase">
+                          Instant PDF
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        {note.samplePdfUrl ? (
+                          <a
+                            href={note.samplePdfUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2.5 px-2 rounded-lg transition-colors"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-medblue" />
+                            Free Sample
+                          </a>
+                        ) : (
+                          <span className="inline-flex items-center justify-center border border-[#e6eef5] bg-[#f8fafc] text-medmuted font-bold text-[11px] py-2.5 px-2 rounded-lg">
+                            No Sample
+                          </span>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => setSelectedNote(note)}
+                          className="inline-flex items-center justify-center gap-1 bg-navy hover:bg-[#0c2743] text-white font-bold text-[11px] py-2.5 px-2 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <ShoppingBag className="w-3.5 h-3.5 text-medgold" />
+                          Buy PDF — ₹{note.priceInr}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* COURSES WE SUPPORT */}
+      <section id="courses" className="py-14 md:py-16">
+        <div className="wrap grid grid-cols-1 md:grid-cols-2 items-center gap-10">
+          <div>
+            <span className="text-[10px] tracking-[2px] text-medblue font-bold uppercase">
+              STUDY PATHWAYS
+            </span>
+            <h2 className="text-[30px] md:text-[34px] font-bold text-navy my-2.5">
+              Courses we <span className="text-medpink">support</span>
+            </h2>
+            <p className="text-medmuted leading-[1.7] text-[14px] mb-3">
+              Browse structured learning material designed for nursing degree,
+              diploma, and competitive recruitment exams.
+            </p>
+            <a
+              href="#notes"
+              className="text-medblue font-bold text-[13px] hover:underline"
+            >
+              Browse available notes →
+            </a>
+          </div>
+
+          <div className="flex gap-2.5 flex-wrap">
+            {COURSES.map((course) => (
+              <span
+                key={course}
+                className="px-4 py-3 border border-[#dce9f3] rounded-[9px] bg-[#f8fbfe] text-[12px] font-bold text-[#244d70]"
+              >
+                {course}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* LEARNING GALLERY */}
+      <section id="gallery" className="py-14 md:py-16 bg-[#fbfdff]">
+        <div className="wrap">
+          <div className="text-center mx-auto mb-9 max-w-[620px]">
+            <span className="text-[10px] tracking-[2px] text-medblue font-bold uppercase">
+              A GLIMPSE OF LEARNING
+            </span>
+            <h2 className="text-[30px] md:text-[34px] font-bold text-navy my-2.5">
+              Learning <span className="text-medpink">Gallery</span>
+            </h2>
+            <p className="text-medmuted leading-[1.7] text-[14px]">
+              Medical education, study resources and nursing practice.
+            </p>
+          </div>
+
+          <div className="gallery-grid">
+            {GALLERY_ITEMS.map((item) => (
+              <figure key={item.caption}>
+                <img src={item.src} alt={item.alt} loading="lazy" />
+                <figcaption>{item.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* YOUTUBE BANNER */}
+      <section className="yt-banner py-14" id="youtube">
+        <div className="wrap flex flex-col md:flex-row items-start md:items-center gap-6">
+          <div className="w-[70px] h-[52px] bg-[#f12c40] rounded-[14px] grid place-items-center text-[26px] shrink-0">
+            ▶
+          </div>
+          <div>
+            <span className="text-[10px] tracking-[2px] text-[#ffdf72] font-bold uppercase">
+              WATCH • LEARN • REVISE
+            </span>
+            <h2 className="text-[26px] md:text-[29px] font-bold my-1.5">
+              Continue learning on YouTube
+            </h2>
+            <p className="text-[#e0efff] text-[13px] leading-[1.6] max-w-[600px]">
+              Visit Sneha e-Medical Classes for nursing lectures, exam
+              preparation and subject-wise playlists.
+            </p>
+          </div>
+          <a
+            href="https://www.youtube.com/@snehaemedicalclasses"
+            target="_blank"
+            rel="noreferrer"
+            className="md:ml-auto whitespace-nowrap rounded-lg px-5 py-3.5 font-bold text-[13px] bg-[#f12c40] text-white hover:brightness-95 transition"
+          >
+            Subscribe on YouTube ↗
+          </a>
+        </div>
+      </section>
+
+      {/* ABOUT PREVIEW */}
+      <section id="about" className="py-14 md:py-16">
+        <div className="wrap grid grid-cols-1 md:grid-cols-[160px_1fr] gap-6 md:gap-9 items-center max-w-[900px] mx-auto">
+          <div className="w-[120px] h-[120px] md:w-[150px] md:h-[150px] rounded-[30px] bg-[#fff2c7] grid place-items-center overflow-hidden">
+            <img
+              src="/assets/sneha-youtube-logo.jpg"
+              alt="Sneha e-Medical Classes logo"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div>
+            <span className="text-[10px] tracking-[2px] text-medblue font-bold uppercase">
+              ABOUT US
+            </span>
+            <h2 className="text-[28px] md:text-[32px] font-bold text-navy my-2">
+              Helping students learn with{" "}
+              <span className="text-medpink">clarity.</span>
+            </h2>
+            <p className="text-medmuted text-[14px] leading-[1.7] mb-3">
+              <b>Sneha e-Medical Classes</b> brings together nursing and medical
+              study resources in one place. Through Nursing Notes Hub, students
+              can preview free samples, purchase subject-wise PDFs via instant
+              Razorpay UPI, and revise confidently alongside our video lectures.
+            </p>
+            <Link
+              to="/about"
+              className="text-medblue font-bold text-[13px] hover:underline"
+            >
+              Read more about our mission →
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* TRUST & FAQ SECTION */}
+      <section id="faq" className="py-14 md:py-16 bg-medpale">
+        <div className="wrap">
+          <div className="text-center mx-auto mb-9 max-w-[660px]">
+            <span className="text-[10px] tracking-[2px] text-medblue font-bold uppercase">
+              SAFE &amp; INSTANT DELIVERY
+            </span>
+            <h2 className="text-[28px] md:text-[34px] font-bold text-navy my-2">
+              Trust &amp; <span className="text-medpink">FAQ</span>
+            </h2>
+            <p className="text-medmuted text-[14px] leading-[1.7]">
+              Everything you need to know about instant UPI checkout, private
+              PDF links, and re-downloads.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {FAQS.map((item) => (
+              <div
+                key={item.q}
+                className="bg-white border border-[#e0eaf2] rounded-[13px] p-5 shadow-[0_6px_18px_#173d5b08]"
+              >
+                <h3 className="text-[15px] font-bold text-navy flex items-start gap-2 mb-2">
+                  <HelpCircle className="w-4 h-4 text-medblue shrink-0 mt-0.5" />
+                  {item.q}
+                </h3>
+                <p className="text-[13px] text-medmuted leading-[1.6]">
+                  {item.a}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 bg-white border border-[#dce9f5] rounded-[13px] p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#e5f7ee] text-medgreen flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="font-bold text-navy text-[14px]">
+                  Already purchased a PDF earlier?
+                </div>
+                <div className="text-[12px] text-medmuted">
+                  Recover your download link anytime using your Order ID &amp;
+                  Email or Phone.
+                </div>
+              </div>
+            </div>
+            <Link
+              to="/recover"
+              className="bg-navy text-white font-bold text-[12px] px-4 py-2.5 rounded-lg whitespace-nowrap hover:bg-[#0d2846] transition-colors"
+            >
+              Go to Order Recovery →
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* CONTACT SECTION */}
+      <section className="py-12 bg-white" id="contact">
+        <div className="wrap">
+          <div className="bg-medpale border border-[#e0ebf3] rounded-[15px] p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
+            <div>
+              <span className="text-[10px] tracking-[2px] text-medblue font-bold uppercase">
+                WE ARE HERE TO HELP
+              </span>
+              <h2 className="text-[24px] md:text-[27px] font-bold text-navy my-2">
+                Need help choosing or downloading your notes?
+              </h2>
+              <p className="text-[13px] text-medmuted max-w-[600px]">
+                Reach our student support desk for order recovery, syllabus
+                guidance, or technical download help.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                to="/contact"
+                className="bg-medgreen hover:bg-[#126f40] text-white font-bold text-[13px] px-5 py-3.5 rounded-lg transition-colors"
+              >
+                Contact Student Support →
+              </Link>
+              <Link
+                to="/recover"
+                className="bg-white border border-[#cfe1f0] text-navy font-bold text-[13px] px-5 py-3.5 rounded-lg hover:bg-[#eaf4fb] transition-colors"
+              >
+                Find My Order
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* GUEST CHECKOUT MODAL */}
+      <CheckoutModal
+        note={selectedNote}
+        onClose={() => setSelectedNote(null)}
+      />
+    </>
+  );
+}

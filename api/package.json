@@ -1,0 +1,22 @@
+{
+  "name": "sneha-nursing-notes-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express serverless backend for Sneha e-Medical Classes – Nursing Notes Hub",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.750.0",
+    "@aws-sdk/s3-request-presigner": "^3.750.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.1.0",
+    "mongoose": "^8.10.0",
+    "razorpay": "^2.9.6"
+  }
+}

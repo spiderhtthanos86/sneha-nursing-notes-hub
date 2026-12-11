@@ -1,0 +1,13 @@
+{
+  "name": "sneha-e-medical-classes-nursing-notes-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sneha e-Medical Classes – Nursing Notes Hub (React + Vite + Express + MongoDB + Backblaze B2 + Razorpay)",
+  "scripts": {
+    "install:all": "npm install --prefix api && npm install --prefix client",
+    "dev:api": "npm run dev --prefix api",
+    "dev:client": "npm run dev --prefix client",
+    "build": "npm run build --prefix client",
+    "seed": "node api/seed.js"
+  }
+}

@@ -1,0 +1,145 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --navy: #12365b;
+  --blue: #1877bd;
+  --pink: #ed4c86;
+  --gold: #ffd75e;
+  --pale: #f2f8fd;
+  --text: #193754;
+  --muted: #6d8092;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  color: var(--text);
+  background: #ffffff;
+}
+
+.wrap {
+  width: min(1160px, 92%);
+  margin: auto;
+}
+
+.hero-bg {
+  background: linear-gradient(120deg, #092f61, #0879bb 65%, #d9efff);
+  color: #ffffff;
+  overflow: hidden;
+  position: relative;
+}
+
+.hero-bg::after {
+  content: "✚";
+  position: absolute;
+  font-size: 300px;
+  line-height: 1;
+  color: #ffffff0c;
+  right: 8%;
+  top: -45px;
+  pointer-events: none;
+}
+
+.hero-circle {
+  width: 235px;
+  height: 235px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ffffff, #d8efff);
+  border: 9px solid #ffffff80;
+  box-shadow: 0 20px 55px #001f4770;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: #0d649e;
+  position: relative;
+}
+
+.hero-float {
+  position: absolute;
+  background: #ffffff;
+  color: var(--navy);
+  padding: 15px;
+  border-radius: 12px;
+  box-shadow: 0 15px 35px #001e4d55;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.hero-float-left {
+  left: 0;
+  bottom: 24px;
+  transform: rotate(-5deg);
+}
+
+.hero-float-right {
+  right: 0;
+  top: 24px;
+  transform: rotate(5deg);
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  grid-template-rows: 165px 165px;
+  gap: 13px;
+}
+
+.gallery-grid figure {
+  margin: 0;
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #dbeaf4;
+}
+
+.gallery-grid figure:first-child {
+  grid-row: span 2;
+}
+
+.gallery-grid img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.gallery-grid figure:hover img {
+  transform: scale(1.04);
+}
+
+.gallery-grid figcaption {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 20px 13px 12px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: bold;
+  background: linear-gradient(transparent, #001d3dcc);
+}
+
+.yt-banner {
+  background: linear-gradient(110deg, #092f61, #0878b9);
+  color: #ffffff;
+}
+
+@media (max-width: 700px) {
+  .hero-circle {
+    width: 165px;
+    height: 165px;
+  }
+  .gallery-grid {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 140px 140px 140px;
+  }
+  .gallery-grid figure:first-child {
+    grid-row: span 2;
+  }
+}
