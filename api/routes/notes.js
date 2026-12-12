@@ -68,9 +68,6 @@ router.get("/", async (req, res, next) => {
             { unitName: tokenRegex },
             { topicName: tokenRegex },
             { description: tokenRegex },
-            { topicsCovered: tokenRegex },
-            { "contentsBreakdown.title": tokenRegex },
-            { "contentsBreakdown.items": tokenRegex },
           ],
         });
       }

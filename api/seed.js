@@ -8,7 +8,7 @@ const mongoose = require("mongoose");
 const connectDB = require("./config/db");
 const Note = require("./models/Note");
 
-// Optional developer seed script aligned with noteTypes & contentsBreakdown
+// Optional developer seed script aligned with noteTypes
 const sampleNotes = [
   {
     title: "Structure of the Heart (Anatomy Topic PDF)",
@@ -21,24 +21,7 @@ const sampleNotes = [
     topicName: "Structure of the Heart",
     semesterOrExam: "B.Sc. Nursing · Semester 1",
     description:
-      "Handwritten, diagram-rich topic PDF covering chambers, valves, blood flow pathway, and university short notes.",
-    topicsCovered: [
-      "4 Chambers & Heart Valves",
-      "Pericardium & Myocardial Layers",
-      "Coronary Blood Supply & Conduction",
-      "Exam Diagram Practice Points",
-    ],
-    contentsBreakdown: [
-      {
-        title: "Topics Included in This PDF",
-        items: [
-          "External & Internal Chambers of Heart",
-          "Tricuspid, Bicuspid, Pulmonary & Aortic Valves",
-          "Systemic vs Pulmonary Circulation Flow",
-          "Labeled Exam Diagrams (INC Syllabus)",
-        ],
-      },
-    ],
+      "Handwritten, diagram-rich topic PDF covering 4 chambers, heart valves, blood flow pathway, and university short notes.",
     pageCount: 14,
     priceInr: 11,
     fileFormat: "pdf",

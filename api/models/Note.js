@@ -1,20 +1,5 @@
 const mongoose = require("mongoose");
 
-const contentSectionSchema = new mongoose.Schema(
-  {
-    title: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    items: {
-      type: [String],
-      default: [],
-    },
-  },
-  { _id: false }
-);
-
 const noteSchema = new mongoose.Schema(
   {
     title: {
@@ -73,14 +58,6 @@ const noteSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
-    },
-    topicsCovered: {
-      type: [String],
-      default: [],
-    },
-    contentsBreakdown: {
-      type: [contentSectionSchema],
-      default: [],
     },
     pageCount: {
       type: Number,

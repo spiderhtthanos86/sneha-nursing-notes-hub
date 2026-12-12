@@ -8,12 +8,10 @@ import {
   FileText,
   IndianRupee,
   KeyRound,
-  Layers,
   Loader2,
   LogOut,
   Mail,
   Phone,
-  Plus,
   PlusCircle,
   RefreshCw,
   Search,
@@ -21,15 +19,12 @@ import {
   Trash2,
   UploadCloud,
   Users,
-  X,
 } from "lucide-react";
 import { NOTE_TYPES, getNoteTypeMeta } from "../utils/noteTypes";
 
 const ADMIN_KEY_STORAGE = "sneha_admin_session_key_v1";
 
 const ICON_OPTIONS = ["📄", "📘", "📚", "🎓", "🏥", "🫀", "🩺", "💊", "🤱", "👶"];
-
-const EMPTY_SECTION = { title: "", itemsText: "" };
 
 const EMPTY_FORM = {
   noteType: "subject",
@@ -43,8 +38,6 @@ const EMPTY_FORM = {
   pageCount: "",
   icon: "📚",
   description: "",
-  topicsText: "",
-  sections: [{ title: "", itemsText: "" }],
   b2FileKey: "",
   sampleB2Key: "",
   fileFormat: "pdf",
@@ -146,8 +139,6 @@ export default function AdminPage() {
   const [formError, setFormError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
-  const currentTypeMeta = getNoteTypeMeta(form.noteType);
-
   async function fetchAdminNotes(keyToUse) {
     setNotesLoading(true);
     try {
@@ -242,41 +233,7 @@ export default function AdminPage() {
     }));
   }
 
-  function handleSectionChange(index, field, value) {
-    setForm((prev) => {
-      const updated = prev.sections.map((sec, idx) =>
-        idx === index ? { ...sec, [field]: value } : sec
-      );
-      return { ...prev, sections: updated };
-    });
-  }
-
-  function handleAddSection() {
-    setForm((prev) => ({
-      ...prev,
-      sections: [...prev.sections, { ...EMPTY_SECTION }],
-    }));
-  }
-
-  function handleRemoveSection(index) {
-    setForm((prev) => {
-      const remaining = prev.sections.filter((_, idx) => idx !== index);
-      return {
-        ...prev,
-        sections: remaining.length > 0 ? remaining : [{ ...EMPTY_SECTION }],
-      };
-    });
-  }
-
   function handleEditClick(note) {
-    const mappedSections =
-      Array.isArray(note.contentsBreakdown) && note.contentsBreakdown.length > 0
-        ? note.contentsBreakdown.map((sec) => ({
-            title: sec.title || "",
-            itemsText: Array.isArray(sec.items) ? sec.items.join("\n") : "",
-          }))
-        : [{ ...EMPTY_SECTION }];
-
     setEditingId(note._id);
     setForm({
       noteType: note.noteType || "subject",
@@ -290,10 +247,6 @@ export default function AdminPage() {
       pageCount: String(note.pageCount || ""),
       icon: note.icon || "📘",
       description: note.description || "",
-      topicsText: Array.isArray(note.topicsCovered)
-        ? note.topicsCovered.join("\n")
-        : "",
-      sections: mappedSections,
       b2FileKey: note.b2FileKey || "",
       sampleB2Key: note.sampleB2Key || "",
       fileFormat: note.fileFormat || "pdf",
@@ -358,16 +311,6 @@ export default function AdminPage() {
         editingId ? "Updating note details..." : "Publishing note to website..."
       );
 
-      const contentsBreakdown = form.sections
-        .map((sec) => ({
-          title: sec.title.trim(),
-          items: sec.itemsText
-            .split(/\r?\n/)
-            .map((line) => line.trim())
-            .filter(Boolean),
-        }))
-        .filter((sec) => sec.title || sec.items.length > 0);
-
       const payload = {
         noteType: form.noteType,
         title: form.title.trim(),
@@ -380,11 +323,6 @@ export default function AdminPage() {
         pageCount: Number(form.pageCount),
         icon: form.icon,
         description: form.description.trim(),
-        topicsCovered: form.topicsText
-          .split(/\r?\n/)
-          .map((t) => t.trim())
-          .filter(Boolean),
-        contentsBreakdown,
         b2FileKey: finalFileKey,
         fileFormat: finalFileFormat,
         sampleB2Key: finalSampleKey,
@@ -1003,122 +941,21 @@ export default function AdminPage() {
 
                       <div>
                         <label className="block text-[12px] font-bold text-navy mb-1">
-                          Short Description *
+                          Short Description (shown in checkout details) *
                         </label>
                         <textarea
-                          rows={2}
+                          rows={3}
                           required
                           value={form.description}
                           onChange={(e) =>
                             setForm({ ...form, description: e.target.value })
                           }
-                          placeholder="Updated handwritten INC syllabus notes with important diagrams and university exam questions..."
+                          placeholder="Enter short description, syllabus, or topics included in this file..."
                           className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
                         />
                       </div>
 
-                      {/* Step 3: What's Inside Builder */}
-                      <div className="p-4 sm:p-5 rounded-xl bg-medpale border border-[#d5e4f2] space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <div className="text-[13px] font-bold text-navy flex items-center gap-1.5">
-                              <Layers className="w-4 h-4 text-medblue" />
-                              What&apos;s Inside ({currentTypeMeta.sectionHint})
-                            </div>
-                            <p className="text-[11px] text-medmuted">
-                              Students see this breakdown when clicking Details /
-                              What&apos;s Inside—and it makes every topic, unit,
-                              subject, and semester searchable!
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={handleAddSection}
-                            className="inline-flex items-center gap-1 bg-navy text-white text-[11px] font-bold px-3 py-2 rounded-lg cursor-pointer"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            Add Section
-                          </button>
-                        </div>
-
-                        <div className="space-y-3">
-                          {form.sections.map((sec, idx) => (
-                            <div
-                              key={idx}
-                              className="bg-white border border-[#dce9f5] rounded-xl p-3.5 space-y-2.5 relative"
-                            >
-                              {form.sections.length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveSection(idx)}
-                                  aria-label="Remove section"
-                                  className="absolute right-2.5 top-2.5 text-medmuted hover:text-[#a31d41] p-1 cursor-pointer"
-                                >
-                                  <X className="w-4 h-4" />
-                                </button>
-                              )}
-
-                              <div>
-                                <label className="block text-[11px] font-bold text-navy mb-1">
-                                  Section #{idx + 1} Heading (Semester / Subject /
-                                  Unit Name)
-                                </label>
-                                <input
-                                  type="text"
-                                  value={sec.title}
-                                  onChange={(e) =>
-                                    handleSectionChange(
-                                      idx,
-                                      "title",
-                                      e.target.value
-                                    )
-                                  }
-                                  placeholder={currentTypeMeta.sectionPlaceholder}
-                                  className="w-full px-3 py-2 border border-[#d5e3ef] rounded-lg text-[13px] focus:outline-none focus:border-medblue"
-                                />
-                              </div>
-
-                              <div>
-                                <label className="block text-[11px] font-bold text-navy mb-1">
-                                  Items Inside (one Subject / Unit / Topic per
-                                  line)
-                                </label>
-                                <textarea
-                                  rows={3}
-                                  value={sec.itemsText}
-                                  onChange={(e) =>
-                                    handleSectionChange(
-                                      idx,
-                                      "itemsText",
-                                      e.target.value
-                                    )
-                                  }
-                                  placeholder={currentTypeMeta.itemsPlaceholder}
-                                  className="w-full px-3 py-2 border border-[#d5e3ef] rounded-lg text-[13px] focus:outline-none focus:border-medblue"
-                                />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-navy mb-1">
-                          Card Highlights (optional — auto-fills from sections if
-                          left blank)
-                        </label>
-                        <textarea
-                          rows={2}
-                          value={form.topicsText}
-                          onChange={(e) =>
-                            setForm({ ...form, topicsText: e.target.value })
-                          }
-                          placeholder={"Handwritten Diagrams\nUpdated INC Syllabus\nImportant Exam Questions"}
-                          className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[13px] focus:outline-none focus:border-medblue"
-                        />
-                      </div>
-
-                      {/* Step 4: File Uploads (.pdf or .zip) */}
+                      {/* Step 3: File Uploads (.pdf or .zip) */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
                         <div className="p-4 rounded-xl border-2 border-dashed border-[#b9d6ee] bg-[#f8fbff]">
                           <label className="block text-[12px] font-bold text-navy mb-1">

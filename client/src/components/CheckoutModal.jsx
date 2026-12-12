@@ -4,11 +4,8 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Copy,
   Download,
-  Layers,
   Lock,
   Loader2,
   ShieldCheck,
@@ -36,7 +33,6 @@ export default function CheckoutModal({ note, onClose }) {
   const [buyerName, setBuyerName] = useState("");
   const [buyerEmail, setBuyerEmail] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
-  const [showInside, setShowInside] = useState(false);
   const [loading, setLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
   const [error, setError] = useState("");
@@ -46,12 +42,6 @@ export default function CheckoutModal({ note, onClose }) {
   if (!note) return null;
 
   const typeMeta = getNoteTypeMeta(note.noteType);
-  const breakdown = Array.isArray(note.contentsBreakdown)
-    ? note.contentsBreakdown.filter((s) => s.title || (s.items && s.items.length > 0))
-    : [];
-  const hasInsideDetails =
-    breakdown.length > 0 ||
-    (Array.isArray(note.topicsCovered) && note.topicsCovered.length > 0);
 
   function handleCopyOrderId() {
     if (!paidResult?.orderNumber) return;
@@ -239,50 +229,9 @@ export default function CheckoutModal({ note, onClose }) {
               </span>
             </div>
 
-            {hasInsideDetails && (
-              <div className="mb-4">
-                <button
-                  type="button"
-                  onClick={() => setShowInside((prev) => !prev)}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-[#f4f9fe] hover:bg-[#eaf4fb] border border-[#d6e7f5] text-[12px] font-bold text-navy cursor-pointer"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-medblue" />
-                    What&apos;s Inside This Pack
-                  </span>
-                  {showInside ? (
-                    <ChevronUp className="w-4 h-4" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4" />
-                  )}
-                </button>
-
-                {showInside && (
-                  <div className="mt-2 p-3 rounded-lg bg-[#f8fbff] border border-[#dce9f5] max-h-[160px] overflow-y-auto space-y-2 text-[11.5px]">
-                    {breakdown.length > 0 ? (
-                      breakdown.map((sec, i) => (
-                        <div key={i}>
-                          {sec.title && (
-                            <div className="font-bold text-navy">{sec.title}</div>
-                          )}
-                          {sec.items?.length > 0 && (
-                            <ul className="list-disc pl-4 text-[#355370]">
-                              {sec.items.map((item, j) => (
-                                <li key={j}>{item}</li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
-                      ))
-                    ) : (
-                      <ul className="list-disc pl-4 text-[#355370]">
-                        {note.topicsCovered.map((t, i) => (
-                          <li key={i}>{t}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
+            {note.description && (
+              <div className="mb-4 p-3 rounded-lg bg-[#f8fbff] border border-[#dce9f5] text-[12px] leading-relaxed text-[#355370]">
+                {note.description}
               </div>
             )}
 

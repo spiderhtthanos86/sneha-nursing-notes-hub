@@ -1,18 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  CheckCircle2,
   Eye,
   FileArchive,
   FileText,
   HelpCircle,
-  Layers,
   Search,
   ShieldCheck,
   ShoppingBag,
 } from "lucide-react";
 import CheckoutModal from "../components/CheckoutModal";
-import NoteDetailsModal from "../components/NoteDetailsModal";
 import { NOTE_TYPES, getNoteTypeMeta } from "../utils/noteTypes";
 
 const GALLERY_ITEMS = [
@@ -73,7 +70,6 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
   const [selectedNote, setSelectedNote] = useState(null);
-  const [detailsNote, setDetailsNote] = useState(null);
   const [youtubeVideos, setYoutubeVideos] = useState([]);
 
   const hasActiveFilter =
@@ -556,9 +552,6 @@ export default function HomePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {notes.map((note) => {
                 const typeMeta = getNoteTypeMeta(note.noteType);
-                const sectionCount = Array.isArray(note.contentsBreakdown)
-                  ? note.contentsBreakdown.length
-                  : 0;
                 return (
                 <article
                   key={note._id || note.slug}
@@ -619,40 +612,22 @@ export default function HomePage() {
                     <h3 className="text-[15px] font-bold text-navy leading-snug mb-1.5">
                       {note.title}
                     </h3>
-                    <p className="text-[12px] leading-[1.5] text-medmuted mb-3">
+                    <p className="text-[12px] leading-[1.5] text-medmuted mb-4 line-clamp-3">
                       {note.description}
                     </p>
 
-                    {Array.isArray(note.topicsCovered) &&
-                      note.topicsCovered.length > 0 && (
-                        <ul className="space-y-1 mb-4 text-[11px] text-[#355370]">
-                          {note.topicsCovered.slice(0, 3).map((topic, idx) => (
-                            <li key={idx} className="flex items-start gap-1.5">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-medgreen shrink-0 mt-0.5" />
-                              <span>{topic}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-
-                    <div className="mt-auto pt-3 border-t border-[#edf4fa] space-y-2">
+                    <div className="mt-auto pt-3 border-t border-[#edf4fa] space-y-2.5">
                       <div className="flex items-center justify-between">
                         <span className="text-[20px] font-bold text-medgreen">
                           ₹{note.priceInr}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => setDetailsNote(note)}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-medblue hover:underline cursor-pointer"
-                        >
-                          <Layers className="w-3.5 h-3.5" />
-                          What&apos;s Inside
-                          {sectionCount > 0 ? ` (${sectionCount})` : ""}
-                        </button>
+                        <span className="bg-[#eaf5ff] text-medblue px-2.5 py-1 rounded-full text-[9px] font-bold tracking-wide uppercase">
+                          Instant {note.fileFormat === "zip" ? "ZIP" : "PDF"}
+                        </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2">
-                        {note.samplePdfUrl ? (
+                      {note.samplePdfUrl ? (
+                        <div className="grid grid-cols-2 gap-2">
                           <a
                             href={note.samplePdfUrl}
                             target="_blank"
@@ -662,26 +637,25 @@ export default function HomePage() {
                             <Eye className="w-3.5 h-3.5 text-medblue" />
                             Free Sample
                           </a>
-                        ) : (
                           <button
                             type="button"
-                            onClick={() => setDetailsNote(note)}
-                            className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2.5 px-2 rounded-lg transition-colors cursor-pointer"
+                            onClick={() => setSelectedNote(note)}
+                            className="inline-flex items-center justify-center gap-1 bg-navy hover:bg-[#0c2743] text-white font-bold text-[11px] py-2.5 px-2 rounded-lg transition-colors cursor-pointer"
                           >
-                            <Layers className="w-3.5 h-3.5 text-medblue" />
-                            Details
+                            <ShoppingBag className="w-3.5 h-3.5 text-medgold" />
+                            Buy — ₹{note.priceInr}
                           </button>
-                        )}
-
+                        </div>
+                      ) : (
                         <button
                           type="button"
                           onClick={() => setSelectedNote(note)}
-                          className="inline-flex items-center justify-center gap-1 bg-navy hover:bg-[#0c2743] text-white font-bold text-[11px] py-2.5 px-2 rounded-lg transition-colors cursor-pointer"
+                          className="w-full inline-flex items-center justify-center gap-1.5 bg-navy hover:bg-[#0c2743] text-white font-bold text-[12px] py-2.5 px-3 rounded-lg transition-colors cursor-pointer"
                         >
                           <ShoppingBag className="w-3.5 h-3.5 text-medgold" />
-                          Buy — ₹{note.priceInr}
+                          Buy / Checkout — ₹{note.priceInr}
                         </button>
-                      </div>
+                      )}
                     </div>
                   </div>
                 </article>
@@ -886,13 +860,6 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* NOTE DETAILS MODAL ("What's Inside") */}
-      <NoteDetailsModal
-        note={detailsNote}
-        onClose={() => setDetailsNote(null)}
-        onBuy={(noteToBuy) => setSelectedNote(noteToBuy)}
-      />
 
       {/* GUEST CHECKOUT MODAL */}
       <CheckoutModal

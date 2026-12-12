@@ -43,37 +43,6 @@ function slugify(text) {
     .replace(/^-+|-+$/g, "");
 }
 
-function normalizeTopics(topicsCovered) {
-  if (Array.isArray(topicsCovered)) {
-    return topicsCovered.map((t) => String(t).trim()).filter(Boolean);
-  }
-  if (typeof topicsCovered === "string") {
-    return topicsCovered
-      .split(/\r?\n|,/)
-      .map((t) => t.trim())
-      .filter(Boolean);
-  }
-  return [];
-}
-
-function normalizeContentsBreakdown(rawSections) {
-  if (!Array.isArray(rawSections)) return [];
-  return rawSections
-    .map((sec) => {
-      const title = String(sec?.title || "").trim();
-      const items = Array.isArray(sec?.items)
-        ? sec.items.map((item) => String(item).trim()).filter(Boolean)
-        : typeof sec?.items === "string"
-          ? sec.items
-              .split(/\r?\n/)
-              .map((item) => item.trim())
-              .filter(Boolean)
-          : [];
-      return { title, items };
-    })
-    .filter((sec) => sec.title || sec.items.length > 0);
-}
-
 function buildSemesterOrExamLabel({ semesterOrExam, courseName, semesterName }) {
   if (semesterOrExam && String(semesterOrExam).trim()) {
     return String(semesterOrExam).trim();
@@ -180,8 +149,6 @@ router.post("/notes", async (req, res, next) => {
       topicName = "",
       semesterOrExam,
       description,
-      topicsCovered,
-      contentsBreakdown,
       pageCount,
       priceInr,
       fileFormat,
@@ -241,15 +208,6 @@ router.post("/notes", async (req, res, next) => {
         ? String(samplePdfUrl).trim()
         : "";
 
-    const normalizedBreakdown = normalizeContentsBreakdown(contentsBreakdown);
-    const normalizedTopics = normalizeTopics(topicsCovered);
-    const autoTopics =
-      normalizedTopics.length > 0
-        ? normalizedTopics
-        : normalizedBreakdown
-            .flatMap((sec) => (sec.title ? [sec.title] : sec.items))
-            .slice(0, 4);
-
     const created = await Note.create({
       title: String(title).trim(),
       slug: finalSlug,
@@ -265,8 +223,6 @@ router.post("/notes", async (req, res, next) => {
         semesterName,
       }),
       description: String(description).trim(),
-      topicsCovered: autoTopics,
-      contentsBreakdown: normalizedBreakdown,
       pageCount: parsedPages,
       priceInr: parsedPrice,
       fileFormat: resolvedFormat,
@@ -327,10 +283,6 @@ router.patch("/notes/:id", async (req, res, next) => {
       });
     }
     if (body.description !== undefined) existing.description = String(body.description).trim();
-    if (body.topicsCovered !== undefined) existing.topicsCovered = normalizeTopics(body.topicsCovered);
-    if (body.contentsBreakdown !== undefined) {
-      existing.contentsBreakdown = normalizeContentsBreakdown(body.contentsBreakdown);
-    }
     if (body.pageCount !== undefined) {
       const p = Number(body.pageCount);
       if (!Number.isFinite(p) || p < 1) {
