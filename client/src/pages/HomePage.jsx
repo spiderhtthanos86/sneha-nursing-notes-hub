@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Eye,
   FileArchive,
@@ -9,14 +9,17 @@ import {
   Search,
   ShieldCheck,
   ShoppingBag,
+  X,
 } from "lucide-react";
 import CheckoutModal from "../components/CheckoutModal";
 import NoteDetailsModal from "../components/NoteDetailsModal";
+import CourseBrowser from "../components/CourseBrowser";
 import {
   NOTE_TYPES,
   formatMetadataLabel,
   getNoteTypeMeta,
 } from "../utils/noteTypes";
+import { NURSING_COURSES, findCurriculumCourse } from "../utils/nursingCurriculum";
 import { isSafeHttpUrl, parseJsonSafe } from "../utils/storage";
 import { SOCIAL_LINKS } from "../utils/socialLinks";
 import SocialIcon from "../components/SocialIcon";
@@ -69,32 +72,85 @@ const FAQS = [
 ];
 
 export default function HomePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [notes, setNotes] = useState([]);
   const [availableCourses, setAvailableCourses] = useState([]);
   const [availableSemesters, setAvailableSemesters] = useState([]);
-  const [selectedNoteType, setSelectedNoteType] = useState("all");
-  const [selectedCourse, setSelectedCourse] = useState("All");
-  const [selectedSemester, setSelectedSemester] = useState("All");
-  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
   const [selectedNote, setSelectedNote] = useState(null);
   const [detailsNote, setDetailsNote] = useState(null);
   const [youtubeVideos, setYoutubeVideos] = useState([]);
-  const prevSearchRef = useRef(searchQuery);
+
+  const selectedNoteType = searchParams.get("type") || "all";
+  const selectedCourse = searchParams.get("course") || "All";
+  const selectedSemester = searchParams.get("semester") || "All";
+  const selectedSubject = searchParams.get("subject") || "All";
+  const searchQuery = searchParams.get("q") || "";
+  const [searchInput, setSearchInput] = useState(searchQuery);
+
+  useEffect(() => {
+    setSearchInput(searchQuery);
+  }, [searchQuery]);
+
+  function updateFilterParams(updates) {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      for (const [key, val] of Object.entries(updates)) {
+        const str = String(val || "").trim();
+        if (!str || str === "all" || str === "All") {
+          next.delete(key);
+        } else {
+          next.set(key, str);
+        }
+      }
+      return next;
+    });
+  }
+
+  useEffect(() => {
+    if (searchInput === searchQuery) return;
+    const timer = setTimeout(() => {
+      updateFilterParams({ q: searchInput });
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [searchInput, searchQuery]);
 
   const hasActiveFilter =
     selectedNoteType !== "all" ||
     selectedCourse !== "All" ||
     selectedSemester !== "All" ||
+    selectedSubject !== "All" ||
     Boolean(searchQuery.trim());
 
   function resetAllFilters() {
-    setSelectedNoteType("all");
-    setSelectedCourse("All");
-    setSelectedSemester("All");
-    setSearchQuery("");
+    setSearchInput("");
+    setSearchParams(new URLSearchParams());
   }
+
+  function scrollToNotesResults() {
+    setTimeout(() => {
+      const el = document.getElementById("notes-results");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  }
+
+  const courseDropdownOptions = [
+    ...new Set([
+      ...NURSING_COURSES.map((c) => c.name),
+      ...availableCourses,
+    ]),
+  ];
+
+  const activeCurriculumCourse = findCurriculumCourse(selectedCourse);
+  const semesterDropdownOptions = [
+    ...new Set([
+      ...(activeCurriculumCourse
+        ? activeCurriculumCourse.terms.map((t) => t.name)
+        : []),
+      ...availableSemesters,
+    ]),
+  ];
 
   useEffect(() => {
     fetch("/api/youtube")
@@ -107,11 +163,8 @@ export default function HomePage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const searchChanged = prevSearchRef.current !== searchQuery;
-    prevSearchRef.current = searchQuery;
-    const delayMs = searchChanged ? 220 : 0;
 
-    const timer = setTimeout(async () => {
+    async function loadNotes() {
       setLoading(true);
       setFetchError("");
       try {
@@ -119,6 +172,7 @@ export default function HomePage() {
         if (selectedNoteType !== "all") params.set("noteType", selectedNoteType);
         if (selectedCourse !== "All") params.set("course", selectedCourse);
         if (selectedSemester !== "All") params.set("semester", selectedSemester);
+        if (selectedSubject !== "All") params.set("subject", selectedSubject);
         if (searchQuery.trim()) params.set("search", searchQuery.trim());
 
         const res = await fetch(`/api/notes?${params.toString()}`, {
@@ -148,13 +202,20 @@ export default function HomePage() {
           setLoading(false);
         }
       }
-    }, delayMs);
+    }
+
+    loadNotes();
 
     return () => {
-      clearTimeout(timer);
       controller.abort();
     };
-  }, [selectedNoteType, selectedCourse, selectedSemester, searchQuery]);
+  }, [
+    selectedNoteType,
+    selectedCourse,
+    selectedSemester,
+    selectedSubject,
+    searchQuery,
+  ]);
 
   return (
     <>
@@ -413,11 +474,49 @@ export default function HomePage() {
             </div>
           )}
 
+          {/* 3-Step Course -> Year/Semester -> Subject Browser */}
+          <CourseBrowser
+            selectedCourse={selectedCourse}
+            selectedSemester={selectedSemester}
+            selectedSubject={selectedSubject}
+            onSelectCourse={(courseName) =>
+              updateFilterParams({
+                course: courseName,
+                semester: "All",
+                subject: "All",
+              })
+            }
+            onSelectSemester={(semName) =>
+              updateFilterParams({
+                semester: semName,
+                subject: "All",
+              })
+            }
+            onSelectSubject={(subjectName, opts = {}) => {
+              updateFilterParams({
+                subject: subjectName,
+                q: "",
+              });
+              if (opts.scrollToResults) {
+                scrollToNotesResults();
+              }
+            }}
+            onResetCourseFlow={() =>
+              updateFilterParams({
+                course: "All",
+                semester: "All",
+                subject: "All",
+              })
+            }
+          />
+
+          <div id="notes-results" className="scroll-mt-24" />
+
           {/* Color-Coded Note Type & Pricing Quick Cards (fits 100% inside screen) */}
           <div className="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5 mb-4 sm:mb-6">
             <button
               type="button"
-              onClick={() => setSelectedNoteType("all")}
+              onClick={() => updateFilterParams({ type: "all" })}
               className={`p-2 sm:p-3 rounded-xl border text-left transition-all cursor-pointer ${
                 selectedNoteType === "all"
                   ? "bg-navy text-white border-navy shadow-md"
@@ -442,7 +541,7 @@ export default function HomePage() {
                   key={t.value}
                   type="button"
                   onClick={() =>
-                    setSelectedNoteType(active ? "all" : t.value)
+                    updateFilterParams({ type: active ? "all" : t.value })
                   }
                   className={`p-2 sm:p-3 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden ${
                     active
@@ -476,8 +575,8 @@ export default function HomePage() {
                 <Search className="w-4 h-4 text-medmuted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search type, course, semester, subject, unit or topic..."
                   className="w-full pl-10 pr-3 py-2 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[13px] focus:outline-none focus:border-medblue"
                 />
@@ -485,12 +584,18 @@ export default function HomePage() {
 
               <select
                 value={selectedCourse}
-                onChange={(e) => setSelectedCourse(e.target.value)}
+                onChange={(e) =>
+                  updateFilterParams({
+                    course: e.target.value,
+                    semester: "All",
+                    subject: "All",
+                  })
+                }
                 aria-label="Filter by course"
                 className="w-full px-2.5 sm:px-3 py-2 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[12px] sm:text-[13px] font-bold text-navy focus:outline-none focus:border-medblue"
               >
                 <option value="All">All Courses</option>
-                {availableCourses.map((c) => (
+                {courseDropdownOptions.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -499,12 +604,17 @@ export default function HomePage() {
 
               <select
                 value={selectedSemester}
-                onChange={(e) => setSelectedSemester(e.target.value)}
+                onChange={(e) =>
+                  updateFilterParams({
+                    semester: e.target.value,
+                    subject: "All",
+                  })
+                }
                 aria-label="Filter by semester"
                 className="w-full px-2.5 sm:px-3 py-2 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[12px] sm:text-[13px] font-bold text-navy focus:outline-none focus:border-medblue"
               >
                 <option value="All">All Semesters</option>
-                {availableSemesters.map((sem) => (
+                {semesterDropdownOptions.map((sem) => (
                   <option key={sem} value={sem}>
                     {formatMetadataLabel("Semester", sem)}
                   </option>
@@ -512,12 +622,24 @@ export default function HomePage() {
               </select>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 mt-3 pt-2.5 border-t border-[#edf4fa] text-[12px] font-bold text-medmuted">
-              <span>
-                {loading
-                  ? "Loading..."
-                  : `${notes.length} ${notes.length === 1 ? "note" : "notes"} found`}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2.5 mt-3 pt-2.5 border-t border-[#edf4fa] text-[12px] font-bold text-medmuted">
+              <div className="flex flex-wrap items-center gap-2">
+                <span>
+                  {loading
+                    ? "Loading..."
+                    : `${notes.length} ${notes.length === 1 ? "note" : "notes"} found`}
+                </span>
+                {selectedSubject !== "All" && (
+                  <button
+                    type="button"
+                    onClick={() => updateFilterParams({ subject: "All" })}
+                    className="inline-flex items-center gap-1 bg-[#eaf5ff] text-medblue border border-[#cfe3f5] px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer hover:bg-[#dceeff]"
+                  >
+                    Subject: {selectedSubject}
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
               {hasActiveFilter && (
                 <button
                   type="button"
@@ -741,22 +863,22 @@ export default function HomePage() {
           </div>
 
           <div className="flex gap-2.5 flex-wrap">
-            {availableCourses.length > 0 ? (
-              availableCourses.map((course) => (
-                <a
-                  key={course}
-                  href="#notes"
-                  onClick={() => setSelectedCourse(course)}
-                  className="px-4 py-3 border border-[#dce9f3] hover:border-medblue rounded-[9px] bg-[#f8fbfe] hover:bg-[#eaf4fb] text-[12px] font-bold text-[#244d70] transition-colors"
-                >
-                  {course}
-                </a>
-              ))
-            ) : (
-              <span className="px-4 py-3 border border-[#dce9f3] rounded-[9px] bg-[#f8fbfe] text-[12px] font-bold text-medmuted">
-                Courses added from Admin appear here automatically.
-              </span>
-            )}
+            {courseDropdownOptions.map((course) => (
+              <a
+                key={course}
+                href="#notes"
+                onClick={() =>
+                  updateFilterParams({
+                    course,
+                    semester: "All",
+                    subject: "All",
+                  })
+                }
+                className="px-4 py-3 border border-[#dce9f3] hover:border-medblue rounded-[9px] bg-[#f8fbfe] hover:bg-[#eaf4fb] text-[12px] font-bold text-[#244d70] transition-colors"
+              >
+                {course}
+              </a>
+            ))}
           </div>
         </div>
       </section>

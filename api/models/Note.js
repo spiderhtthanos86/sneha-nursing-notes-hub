@@ -113,5 +113,6 @@ const noteSchema = new mongoose.Schema(
 );
 
 noteSchema.index({ isActive: 1, createdAt: -1 });
+noteSchema.index({ isActive: 1, courseName: 1, semesterName: 1, subject: 1 });
 
 module.exports = mongoose.models.Note || mongoose.model("Note", noteSchema);

@@ -25,6 +25,11 @@ import {
   formatMetadataLabel,
   getNoteTypeMeta,
 } from "../utils/noteTypes";
+import {
+  NURSING_COURSES,
+  findCurriculumCourse,
+  findCurriculumTerm,
+} from "../utils/nursingCurriculum";
 import { parseJsonSafe } from "../utils/storage";
 
 const ADMIN_KEY_STORAGE = "sneha_admin_session_key_v1";
@@ -135,6 +140,11 @@ export default function AdminPage() {
 
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [customFields, setCustomFields] = useState({
+    course: false,
+    semester: false,
+    subject: false,
+  });
   const [paidFile, setPaidFile] = useState(null);
   const [samplePdfFile, setSamplePdfFile] = useState(null);
 
@@ -222,6 +232,7 @@ export default function AdminPage() {
   function resetForm() {
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setCustomFields({ course: false, semester: false, subject: false });
     setPaidFile(null);
     setSamplePdfFile(null);
     setFormError("");
@@ -239,6 +250,12 @@ export default function AdminPage() {
   }
 
   function handleEditClick(note) {
+    const matchedCourse = findCurriculumCourse(note.courseName);
+    const matchedTerm = findCurriculumTerm(matchedCourse, note.semesterName);
+    const knownSubjects = matchedTerm
+      ? [...matchedTerm.subjects, "All Subjects"]
+      : ["All Subjects"];
+
     setEditingId(note._id);
     setForm({
       noteType: note.noteType || "subject",
@@ -256,6 +273,22 @@ export default function AdminPage() {
       sampleB2Key: note.sampleB2Key || "",
       fileFormat: note.fileFormat || "pdf",
       isActive: note.isActive !== false,
+    });
+    setCustomFields({
+      course: Boolean(note.courseName && !matchedCourse),
+      semester: Boolean(
+        note.semesterName &&
+          note.semesterName !== "All Semesters" &&
+          matchedCourse &&
+          !matchedTerm
+      ),
+      subject: Boolean(
+        note.subject &&
+          matchedTerm &&
+          !knownSubjects.some(
+            (s) => s.toLowerCase() === String(note.subject).toLowerCase()
+          )
+      ),
     });
     setPaidFile(null);
     setSamplePdfFile(null);
@@ -416,6 +449,14 @@ export default function AdminPage() {
     notesTypeFilter === "all"
       ? notes
       : notes.filter((n) => (n.noteType || "subject") === notesTypeFilter);
+
+  const selectedCurriculumCourse = !customFields.course
+    ? findCurriculumCourse(form.courseName)
+    : null;
+  const selectedCurriculumTerm =
+    selectedCurriculumCourse && !customFields.semester
+      ? findCurriculumTerm(selectedCurriculumCourse, form.semesterName)
+      : null;
 
   return (
     <>
@@ -806,17 +847,67 @@ export default function AdminPage() {
 
                         <div>
                           <label className="block text-[12px] font-bold text-navy mb-1">
-                            Course (enter any course name)
+                            Course
                           </label>
-                          <input
-                            type="text"
-                            value={form.courseName}
-                            onChange={(e) =>
-                              setForm({ ...form, courseName: e.target.value })
+                          <select
+                            value={
+                              customFields.course
+                                ? "__custom__"
+                                : selectedCurriculumCourse
+                                  ? selectedCurriculumCourse.name
+                                  : ""
                             }
-                            placeholder="Enter any course name (e.g. B.Sc. Nursing, GNM...)"
-                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-                          />
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              if (val === "__custom__") {
+                                setCustomFields({
+                                  course: true,
+                                  semester: true,
+                                  subject: true,
+                                });
+                                setForm((prev) => ({
+                                  ...prev,
+                                  courseName: "",
+                                  semesterName: "",
+                                  subject: "",
+                                }));
+                              } else {
+                                setCustomFields({
+                                  course: false,
+                                  semester: false,
+                                  subject: false,
+                                });
+                                setForm((prev) => ({
+                                  ...prev,
+                                  courseName: val,
+                                  semesterName: "",
+                                  subject: "",
+                                }));
+                              }
+                            }}
+                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] bg-white rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                          >
+                            <option value="">-- Select Course --</option>
+                            {NURSING_COURSES.map((c) => (
+                              <option key={c.id} value={c.name}>
+                                {c.name} ({c.fullName})
+                              </option>
+                            ))}
+                            <option value="__custom__">
+                              Other / Custom Exam (NORCET, UP CNET...)
+                            </option>
+                          </select>
+                          {customFields.course && (
+                            <input
+                              type="text"
+                              value={form.courseName}
+                              onChange={(e) =>
+                                setForm({ ...form, courseName: e.target.value })
+                              }
+                              placeholder="Enter custom course or exam name..."
+                              className="mt-2 w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                            />
+                          )}
                         </div>
                       </div>
 
@@ -825,31 +916,163 @@ export default function AdminPage() {
                           <label className="block text-[12px] font-bold text-navy mb-1">
                             Semester / Year
                           </label>
-                          <input
-                            type="text"
-                            value={form.semesterName}
-                            onChange={(e) =>
-                              setForm({ ...form, semesterName: e.target.value })
-                            }
-                            placeholder="e.g. Semester 1, 2nd Year"
-                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-                          />
+                          {selectedCurriculumCourse ? (
+                            <>
+                              <select
+                                value={
+                                  customFields.semester
+                                    ? "__custom__"
+                                    : selectedCurriculumTerm
+                                      ? selectedCurriculumTerm.name
+                                      : form.semesterName === "All Semesters"
+                                        ? "All Semesters"
+                                        : ""
+                                }
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  if (val === "__custom__") {
+                                    setCustomFields((p) => ({
+                                      ...p,
+                                      semester: true,
+                                      subject: true,
+                                    }));
+                                    setForm((p) => ({
+                                      ...p,
+                                      semesterName: "",
+                                      subject: "",
+                                    }));
+                                  } else {
+                                    setCustomFields((p) => ({
+                                      ...p,
+                                      semester: false,
+                                      subject: false,
+                                    }));
+                                    setForm((p) => ({
+                                      ...p,
+                                      semesterName: val,
+                                      subject:
+                                        val === "All Semesters"
+                                          ? "All Subjects"
+                                          : "",
+                                    }));
+                                  }
+                                }}
+                                className="w-full px-3.5 py-2.5 border border-[#d5e3ef] bg-white rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                              >
+                                <option value="">-- Select Term --</option>
+                                {selectedCurriculumCourse.terms.map((t) => (
+                                  <option key={t.name} value={t.name}>
+                                    {t.name}
+                                  </option>
+                                ))}
+                                <option value="All Semesters">
+                                  All Semesters / Full Course
+                                </option>
+                                <option value="__custom__">Other / Custom</option>
+                              </select>
+                              {customFields.semester && (
+                                <input
+                                  type="text"
+                                  value={form.semesterName}
+                                  onChange={(e) =>
+                                    setForm({
+                                      ...form,
+                                      semesterName: e.target.value,
+                                    })
+                                  }
+                                  placeholder="e.g. Semester 1, 2nd Year"
+                                  className="mt-2 w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                                />
+                              )}
+                            </>
+                          ) : (
+                            <input
+                              type="text"
+                              value={form.semesterName}
+                              onChange={(e) =>
+                                setForm({
+                                  ...form,
+                                  semesterName: e.target.value,
+                                })
+                              }
+                              placeholder="e.g. Semester I, Year 1"
+                              className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                            />
+                          )}
                         </div>
 
                         <div>
                           <label className="block text-[12px] font-bold text-navy mb-1">
                             Subject *
                           </label>
-                          <input
-                            type="text"
-                            required
-                            value={form.subject}
-                            onChange={(e) =>
-                              setForm({ ...form, subject: e.target.value })
-                            }
-                            placeholder="e.g. Anatomy, All Subjects"
-                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-                          />
+                          {selectedCurriculumTerm ? (
+                            <>
+                              <select
+                                required={!customFields.subject}
+                                value={
+                                  customFields.subject
+                                    ? "__custom__"
+                                    : form.subject
+                                }
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  if (val === "__custom__") {
+                                    setCustomFields((p) => ({
+                                      ...p,
+                                      subject: true,
+                                    }));
+                                    setForm((p) => ({ ...p, subject: "" }));
+                                  } else {
+                                    setCustomFields((p) => ({
+                                      ...p,
+                                      subject: false,
+                                    }));
+                                    setForm((p) => ({ ...p, subject: val }));
+                                  }
+                                }}
+                                className="w-full px-3.5 py-2.5 border border-[#d5e3ef] bg-white rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                              >
+                                <option value="">-- Select Subject --</option>
+                                {selectedCurriculumTerm.subjects.map((sub) => (
+                                  <option key={sub} value={sub}>
+                                    {sub}
+                                  </option>
+                                ))}
+                                <option value="All Subjects">
+                                  All Subjects (Semester Pack)
+                                </option>
+                                <option value="__custom__">
+                                  Other / Custom Subject
+                                </option>
+                              </select>
+                              {customFields.subject && (
+                                <input
+                                  type="text"
+                                  required
+                                  value={form.subject}
+                                  onChange={(e) =>
+                                    setForm({
+                                      ...form,
+                                      subject: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Enter custom subject..."
+                                  className="mt-2 w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                                />
+                              )}
+                            </>
+                          ) : (
+                            <input
+                              type="text"
+                              required
+                              value={form.subject}
+                              onChange={(e) =>
+                                setForm({ ...form, subject: e.target.value })
+                              }
+                              placeholder="e.g. Applied Anatomy, All Subjects"
+                              className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                            />
+                          )}
                         </div>
 
                         <div>

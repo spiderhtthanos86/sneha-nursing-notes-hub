@@ -10,6 +10,54 @@ function escapeRegex(input) {
   return String(input).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+const ROMAN_DIGIT_PAIRS = [
+  ["I", "1"],
+  ["II", "2"],
+  ["III", "3"],
+  ["IV", "4"],
+  ["V", "5"],
+  ["VI", "6"],
+  ["VII", "7"],
+  ["VIII", "8"],
+];
+
+function buildCourseRegex(courseInput) {
+  const clean = courseInput.trim().slice(0, 100);
+  const lower = clean.toLowerCase().replace(/[.\s]/g, "");
+  if (lower === "bscnursing") return /b\.?\s*sc\.?\s*nursing/i;
+  if (lower === "pbbbscnursing" || lower === "pbbscnursing") {
+    return /p\.?\s*b\.?\s*b\.?\s*sc\.?\s*nursing/i;
+  }
+  if (lower === "mscnursing") return /m\.?\s*sc\.?\s*nursing/i;
+  if (lower === "phdnursing") return /ph\.?\s*d\.?\s*nursing/i;
+  return new RegExp(escapeRegex(clean), "i");
+}
+
+function buildSemesterClauses(semesterInput) {
+  const clean = semesterInput.trim().slice(0, 100);
+  const clauses = [
+    { semesterName: new RegExp(escapeRegex(clean), "i") },
+    { semesterOrExam: new RegExp(escapeRegex(clean), "i") },
+  ];
+
+  const semMatch = clean.match(/^(?:semester|sem)\s+([ivx]+|\d+)$/i);
+  const yearMatch = clean.match(/^year\s+([ivx]+|\d+)$/i);
+  const numToken = (semMatch?.[1] || yearMatch?.[1] || clean).toUpperCase();
+
+  const pair = ROMAN_DIGIT_PAIRS.find(
+    ([roman, digit]) => roman === numToken || digit === numToken
+  );
+
+  if (pair) {
+    const [roman, digit] = pair;
+    const prefix = yearMatch ? "year" : "(?:semester|sem)";
+    const altRegex = new RegExp(`^${prefix}\\s*(?:${roman}|${digit})$|^${digit}$`, "i");
+    clauses.push({ semesterName: altRegex }, { semesterOrExam: altRegex });
+  }
+
+  return clauses;
+}
+
 /**
  * GET /api/notes
  * List active nursing notes with filters:
@@ -29,22 +77,22 @@ router.get("/", async (req, res, next) => {
     }
 
     if (course && typeof course === "string" && course.trim() && course.trim().toLowerCase() !== "all") {
-      const courseRegex = new RegExp(escapeRegex(course.trim().slice(0, 100)), "i");
+      const courseRegex = buildCourseRegex(course);
       andClauses.push({
         $or: [{ courseName: courseRegex }, { semesterOrExam: courseRegex }],
       });
     }
 
     if (semester && typeof semester === "string" && semester.trim() && semester.trim().toLowerCase() !== "all") {
-      const semRegex = new RegExp(escapeRegex(semester.trim().slice(0, 100)), "i");
       andClauses.push({
-        $or: [{ semesterName: semRegex }, { semesterOrExam: semRegex }],
+        $or: buildSemesterClauses(semester),
       });
     }
 
     if (subject && typeof subject === "string" && subject.trim() && subject.trim().toLowerCase() !== "all") {
+      const subjRegex = new RegExp(escapeRegex(subject.trim().slice(0, 100)), "i");
       andClauses.push({
-        subject: new RegExp(`^${escapeRegex(subject.trim().slice(0, 100))}$`, "i"),
+        $or: [{ subject: subjRegex }, { title: subjRegex }],
       });
     }
 
