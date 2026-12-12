@@ -178,7 +178,7 @@ export default function CheckoutModal({ note, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 bg-[#001a35bb] z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-[#001a35bb] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget && !loading) onClose();
       }}
@@ -187,7 +187,7 @@ export default function CheckoutModal({ note, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-modal-title"
-        className="bg-white rounded-[15px] p-6 sm:p-7 w-full max-w-[465px] relative shadow-2xl border border-[#dce8f3] max-h-[92vh] overflow-y-auto"
+        className="bg-white rounded-t-[20px] sm:rounded-[15px] p-5 sm:p-7 w-full max-w-[465px] relative shadow-2xl border border-[#dce8f3] max-h-[90dvh] overflow-y-auto"
       >
         <button
           type="button"

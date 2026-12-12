@@ -12,13 +12,16 @@ export default function NoteDetailsModal({ note, onClose, onBuy }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#0d243b]/65 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#0d243b]/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="note-details-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="bg-white rounded-[16px] max-w-[520px] w-full p-6 shadow-[0_24px_60px_#0d243b44] relative border border-[#dce9f5] max-h-[92vh] overflow-y-auto">
-        <div className={`h-1.5 -mx-6 -mt-6 mb-5 rounded-t-[16px] ${typeMeta.accentBar}`} />
+      <div className="bg-white rounded-t-[20px] sm:rounded-[16px] max-w-[520px] w-full p-5 sm:p-6 shadow-[0_24px_60px_#0d243b44] relative border border-[#dce9f5] max-h-[90dvh] overflow-y-auto">
+        <div className={`h-1.5 -mx-5 sm:-mx-6 -mt-5 sm:-mt-6 mb-4 sm:mb-5 rounded-t-[20px] sm:rounded-t-[16px] ${typeMeta.accentBar}`} />
 
         <button
           type="button"

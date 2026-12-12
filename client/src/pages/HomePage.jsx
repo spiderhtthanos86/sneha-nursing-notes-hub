@@ -160,24 +160,24 @@ export default function HomePage() {
     <>
       {/* HERO SECTION matching original index.html */}
       <section className="hero-bg" id="home">
-        <div className="wrap min-h-[440px] grid grid-cols-1 md:grid-cols-[1.1fr_.9fr] items-center gap-6 relative z-10">
-          <div className="py-10 md:py-14">
-            <span className="inline-block border border-[#ffffff66] bg-[#ffffff16] rounded-full px-3.5 py-2 text-[10px] tracking-[1.7px] font-bold uppercase">
+        <div className="wrap md:min-h-[440px] grid grid-cols-1 md:grid-cols-[1.1fr_.9fr] items-center gap-4 md:gap-6 relative z-10">
+          <div className="py-8 md:py-14">
+            <span className="inline-block border border-[#ffffff66] bg-[#ffffff16] rounded-full px-3.5 py-1.5 text-[10px] tracking-[1.7px] font-bold uppercase">
               NURSING &amp; MEDICAL EDUCATION
             </span>
-            <h1 className="text-[46px] sm:text-[56px] lg:text-[68px] leading-[1.04] tracking-[-2px] font-bold my-4">
+            <h1 className="text-[36px] sm:text-[56px] lg:text-[68px] leading-[1.06] tracking-[-1.5px] md:tracking-[-2px] font-bold my-3.5 md:my-4">
               Study Smart.
               <br />
               <span className="text-medgold">Achieve More.</span>
             </h1>
-            <p className="max-w-[560px] text-[#e2f2ff] leading-[1.7] text-[15px]">
+            <p className="max-w-[560px] text-[#e2f2ff] leading-[1.65] text-[14px] md:text-[15px]">
               Your learning destination for exam-focused nursing PDF notes, free
               2-page previews, instant Razorpay UPI delivery, and video lectures.
             </p>
-            <div className="flex gap-3 flex-wrap mt-6">
+            <div className="grid grid-cols-2 sm:flex gap-2.5 sm:gap-3 sm:flex-wrap mt-5 md:mt-6">
               <a
                 href="#notes"
-                className="inline-block rounded-lg px-5 py-3.5 font-bold text-[13px] bg-medgold text-[#16385c] hover:brightness-95 transition"
+                className="col-span-2 sm:col-auto text-center rounded-lg px-5 py-3.5 font-bold text-[13.5px] bg-medgold text-[#16385c] hover:brightness-95 transition"
               >
                 Explore Notes →
               </a>
@@ -185,20 +185,20 @@ export default function HomePage() {
                 href="https://www.youtube.com/@snehaemedicalclasses"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-block rounded-lg px-5 py-3.5 font-bold text-[13px] border border-[#ffffff8c] text-white bg-[#ffffff12] hover:bg-[#ffffff22] transition"
+                className="text-center rounded-lg px-3.5 sm:px-5 py-3 font-bold text-[12.5px] sm:text-[13px] border border-[#ffffff8c] text-white bg-[#ffffff12] hover:bg-[#ffffff22] transition"
               >
-                ▶ Watch on YouTube
+                ▶ YouTube
               </a>
               <Link
                 to="/recover"
-                className="inline-block rounded-lg px-4 py-3.5 font-bold text-[13px] border border-[#ffffff50] text-[#e8f4ff] hover:bg-[#ffffff16] transition"
+                className="text-center rounded-lg px-3.5 sm:px-4 py-3 font-bold text-[12.5px] sm:text-[13px] border border-[#ffffff50] text-[#e8f4ff] hover:bg-[#ffffff16] transition"
               >
                 Find My Order
               </Link>
             </div>
           </div>
 
-          <div className="h-[280px] md:h-[350px] grid place-items-center relative mb-6 md:mb-0">
+          <div className="h-[235px] md:h-[350px] grid place-items-center relative mb-4 md:mb-0">
             <div className="hero-circle">
               <span className="text-[64px] md:text-[90px] leading-none">⚕</span>
               <small className="block text-[8px] md:text-[10px] tracking-[2px] font-bold -mt-6 md:-mt-10">
@@ -266,14 +266,14 @@ export default function HomePage() {
             <div className="text-[11px] tracking-[1.8px] uppercase font-bold text-[#ffdf72] mb-3.5">
               LATEST LECTURES &amp; SHORTS FROM OUR CHANNEL
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-3.5 pb-2 -mx-1 px-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0">
               {youtubeVideos.map((video) => (
                 <a
                   key={video.id}
                   href={video.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="bg-white text-navy rounded-[13px] overflow-hidden border border-[#ffffff2b] shadow-lg hover:-translate-y-0.5 transition-transform flex flex-col"
+                  className="min-w-[255px] w-[78%] sm:w-auto shrink-0 snap-start bg-white text-navy rounded-[13px] overflow-hidden border border-[#ffffff2b] shadow-lg hover:-translate-y-0.5 transition-transform flex flex-col"
                 >
                   <div className="relative aspect-video bg-[#082d5a] overflow-hidden">
                     <img
@@ -413,12 +413,12 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* Color-Coded Note Type & Pricing Quick Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-6">
+          {/* Color-Coded Note Type & Pricing Quick Cards (swipeable on Android) */}
+          <div className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-2.5 pb-2 mb-5 -mx-1 px-1 sm:grid sm:grid-cols-3 lg:grid-cols-6 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:mb-6">
             <button
               type="button"
               onClick={() => setSelectedNoteType("all")}
-              className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+              className={`min-w-[134px] shrink-0 snap-start p-3 rounded-xl border text-left transition-all cursor-pointer ${
                 selectedNoteType === "all"
                   ? "bg-navy text-white border-navy shadow-md"
                   : "bg-white text-navy border-[#d5e3ef] hover:border-medblue"
@@ -440,7 +440,7 @@ export default function HomePage() {
                   onClick={() =>
                     setSelectedNoteType(active ? "all" : t.value)
                   }
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden ${
+                  className={`min-w-[144px] shrink-0 snap-start p-3 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden ${
                     active
                       ? `${t.badgeBg} ${t.badgeText} ${t.badgeBorder} ring-2 ${t.cardRing} shadow-sm`
                       : "bg-white text-navy border-[#d5e3ef] hover:border-medblue"

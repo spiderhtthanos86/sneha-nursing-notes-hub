@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Download, Menu, X } from "lucide-react";
+import { BookOpen, Download, Menu, PlayCircle, X } from "lucide-react";
 import { SOCIAL_LINKS } from "../utils/socialLinks";
 import SocialIcon from "./SocialIcon";
 
@@ -80,19 +80,19 @@ export default function Layout({ children }) {
         <div className="wrap h-[76px] md:h-[82px] flex items-center justify-between gap-4 relative">
           <Link
             to="/"
-            className="flex items-center gap-3 shrink-0"
+            className="flex items-center gap-2.5 sm:gap-3 min-w-0"
             onClick={() => setMenuOpen(false)}
           >
             <img
               src="/assets/sneha-youtube-logo.jpg"
               alt="Sneha e-Medical Classes logo"
-              className="w-12 h-12 md:w-[58px] md:h-[58px] object-cover rounded-full border-2 border-[#f5d46b] block"
+              className="w-11 h-11 sm:w-12 sm:h-12 md:w-[58px] md:h-[58px] object-cover rounded-full border-2 border-[#f5d46b] block shrink-0"
             />
-            <div>
-              <strong className="block text-[14px] md:text-[18px] text-navy leading-tight">
+            <div className="min-w-0">
+              <strong className="block text-[13px] sm:text-[15px] md:text-[18px] text-navy leading-tight truncate">
                 Sneha E Medical Classes
               </strong>
-              <small className="block text-[9px] md:text-[10px] tracking-[2px] text-medpink font-bold uppercase">
+              <small className="block text-[9px] md:text-[10px] tracking-[1.6px] md:tracking-[2px] text-medpink font-bold uppercase truncate">
                 NURSING NOTES HUB
               </small>
             </div>
@@ -140,13 +140,13 @@ export default function Layout({ children }) {
 
           {/* Mobile Drawer */}
           {menuOpen && (
-            <nav className="lg:hidden absolute top-[76px] left-0 right-0 bg-white px-[4%] py-4 shadow-[0_12px_20px_#12365b20] flex flex-col gap-1 border-t border-[#e1ebf3] z-40">
+            <nav className="lg:hidden absolute top-[76px] left-0 right-0 bg-white px-[4%] py-3 shadow-[0_12px_20px_#12365b20] flex flex-col gap-1 border-t border-[#e1ebf3] z-40 max-h-[75dvh] overflow-y-auto">
               {SECTION_LINKS.map((item) => (
                 <a
                   key={item.hash}
                   href={`/${item.hash}`}
                   onClick={(e) => handleSectionNav(e, item.hash)}
-                  className="py-2.5 px-2 text-[14px] font-bold text-navy hover:text-medpink rounded-md hover:bg-medpale"
+                  className="min-h-[44px] flex items-center px-3 text-[14px] font-bold text-navy hover:text-medpink rounded-lg hover:bg-medpale"
                 >
                   {item.label}
                 </a>
@@ -154,7 +154,7 @@ export default function Layout({ children }) {
               <Link
                 to="/recover"
                 onClick={() => setMenuOpen(false)}
-                className="mt-2 inline-flex items-center justify-center gap-2 bg-navy text-white py-2.5 px-4 rounded-lg text-[13px] font-bold"
+                className="mt-2 min-h-[44px] inline-flex items-center justify-center gap-2 bg-navy text-white py-2.5 px-4 rounded-lg text-[13px] font-bold"
               >
                 <Download className="w-4 h-4 text-medgold" />
                 Download Again / Find Order
@@ -167,7 +167,7 @@ export default function Layout({ children }) {
       <main className="flex-1">{children}</main>
 
       {/* Footer matching original dark navy + compliance links */}
-      <footer className="bg-navy-deep text-[#e5f3ff] py-8 text-[12px]">
+      <footer className="bg-navy-deep text-[#e5f3ff] pt-8 pb-24 md:pb-8 text-[12px]">
         <div className="wrap flex flex-col gap-5">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
             <Link to="/" className="flex items-center gap-3">
@@ -241,6 +241,39 @@ export default function Layout({ children }) {
           </div>
         </div>
       </footer>
+
+      {/* Android / Mobile One-Thumb Quick Bottom Bar */}
+      <nav
+        aria-label="Mobile quick actions"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#d8e7f4] shadow-[0_-4px_18px_#12365b14] grid grid-cols-3"
+      >
+        <a
+          href="/#notes"
+          onClick={(e) => handleSectionNav(e, "#notes")}
+          className="flex flex-col items-center justify-center py-2.5 gap-0.5 text-[11px] font-bold text-navy active:bg-medpale"
+        >
+          <BookOpen className="w-4 h-4 text-medblue" />
+          <span>Notes</span>
+        </a>
+        <Link
+          to="/recover"
+          className={`flex flex-col items-center justify-center py-2.5 gap-0.5 text-[11px] font-bold active:bg-medpale ${
+            location.pathname === "/recover" ? "text-medpink" : "text-navy"
+          }`}
+        >
+          <Download className="w-4 h-4 text-medgreen" />
+          <span>Find Order</span>
+        </Link>
+        <a
+          href="https://www.youtube.com/channel/UCMyHE7Ih6jkNhC40ryf3FGg"
+          target="_blank"
+          rel="noreferrer"
+          className="flex flex-col items-center justify-center py-2.5 gap-0.5 text-[11px] font-bold text-navy active:bg-medpale"
+        >
+          <PlayCircle className="w-4 h-4 text-[#f12c40]" />
+          <span>YouTube</span>
+        </a>
+      </nav>
     </div>
   );
 }
