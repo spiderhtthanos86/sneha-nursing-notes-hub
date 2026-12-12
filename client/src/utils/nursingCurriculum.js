@@ -8,6 +8,7 @@ export const NURSING_COURSES = [
     accentBar: "bg-[#0284c7]",
     borderClass: "border-[#7dd3fc]",
     badgeClass: "bg-[#e0f2fe] text-[#0369a1] border-[#bae6fd]",
+    cardBg: "bg-[#eaf5ff] hover:bg-[#dff0ff]",
     terms: [
       {
         name: "Year 1",
@@ -38,6 +39,7 @@ export const NURSING_COURSES = [
     accentBar: "bg-[#16a34a]",
     borderClass: "border-[#86efac]",
     badgeClass: "bg-[#dcfce7] text-[#15803d] border-[#bbf7d0]",
+    cardBg: "bg-[#ecfdf3] hover:bg-[#dffae9]",
     terms: [
       {
         name: "Year 1",
@@ -79,6 +81,7 @@ export const NURSING_COURSES = [
     accentBar: "bg-[#db2777]",
     borderClass: "border-[#f9a8d4]",
     badgeClass: "bg-[#fce7f3] text-[#be185d] border-[#fbcfe8]",
+    cardBg: "bg-[#fff0f6] hover:bg-[#ffe3ef]",
     terms: [
       {
         name: "Semester I",
@@ -160,6 +163,7 @@ export const NURSING_COURSES = [
     accentBar: "bg-[#0d9488]",
     borderClass: "border-[#5eead4]",
     badgeClass: "bg-[#ccfbf1] text-[#0f766e] border-[#99f6e4]",
+    cardBg: "bg-[#ebfcfa] hover:bg-[#dcf8f4]",
     terms: [
       {
         name: "Year 1",
@@ -196,6 +200,7 @@ export const NURSING_COURSES = [
     accentBar: "bg-[#d97706]",
     borderClass: "border-[#fcd34d]",
     badgeClass: "bg-[#fef3c7] text-[#b45309] border-[#fde68a]",
+    cardBg: "bg-[#fff8eb] hover:bg-[#fef0d6]",
     note: "Specialty subjects depend on chosen branch (Medical-Surgical, Child Health, Obstetric & Gynaecological, Community Health, Psychiatric, etc.).",
     terms: [
       {
@@ -227,6 +232,7 @@ export const NURSING_COURSES = [
     accentBar: "bg-[#7c3aed]",
     borderClass: "border-[#c4b5fd]",
     badgeClass: "bg-[#ede9fe] text-[#6d28d9] border-[#ddd6fe]",
+    cardBg: "bg-[#f5f3ff] hover:bg-[#ebe6ff]",
     note: "Duration and coursework structure vary by university.",
     terms: [
       {

@@ -379,6 +379,49 @@ export default function HomePage() {
         )}
       </section>
 
+      {/* 3-STEP COURSE -> YEAR/SEMESTER -> SUBJECT BROWSER (Right below YouTube Channel) */}
+      <section
+        id="course-finder"
+        className="py-10 md:py-12 bg-gradient-to-br from-[#d9eeff] via-[#e4f5f7] to-[#d6ebff] border-y border-[#b5d8f6]"
+      >
+        <div className="wrap">
+          <CourseBrowser
+            selectedCourse={selectedCourse}
+            selectedSemester={selectedSemester}
+            selectedSubject={selectedSubject}
+            onSelectCourse={(courseName) =>
+              updateFilterParams({
+                course: courseName,
+                semester: "All",
+                subject: "All",
+              })
+            }
+            onSelectSemester={(semName) =>
+              updateFilterParams({
+                semester: semName,
+                subject: "All",
+              })
+            }
+            onSelectSubject={(subjectName, opts = {}) => {
+              updateFilterParams({
+                subject: subjectName,
+                q: "",
+              });
+              if (opts.scrollToResults) {
+                scrollToNotesResults();
+              }
+            }}
+            onResetCourseFlow={() =>
+              updateFilterParams({
+                course: "All",
+                semester: "All",
+                subject: "All",
+              })
+            }
+          />
+        </div>
+      </section>
+
       {/* SERVICES SECTION */}
       <section id="services" className="py-14 md:py-16">
         <div className="wrap">
@@ -473,42 +516,6 @@ export default function HomePage() {
               Unable to load notes right now: {fetchError}
             </div>
           )}
-
-          {/* 3-Step Course -> Year/Semester -> Subject Browser */}
-          <CourseBrowser
-            selectedCourse={selectedCourse}
-            selectedSemester={selectedSemester}
-            selectedSubject={selectedSubject}
-            onSelectCourse={(courseName) =>
-              updateFilterParams({
-                course: courseName,
-                semester: "All",
-                subject: "All",
-              })
-            }
-            onSelectSemester={(semName) =>
-              updateFilterParams({
-                semester: semName,
-                subject: "All",
-              })
-            }
-            onSelectSubject={(subjectName, opts = {}) => {
-              updateFilterParams({
-                subject: subjectName,
-                q: "",
-              });
-              if (opts.scrollToResults) {
-                scrollToNotesResults();
-              }
-            }}
-            onResetCourseFlow={() =>
-              updateFilterParams({
-                course: "All",
-                semester: "All",
-                subject: "All",
-              })
-            }
-          />
 
           <div id="notes-results" className="scroll-mt-24" />
 
@@ -866,7 +873,7 @@ export default function HomePage() {
             {courseDropdownOptions.map((course) => (
               <a
                 key={course}
-                href="#notes"
+                href="#course-finder"
                 onClick={() =>
                   updateFilterParams({
                     course,
