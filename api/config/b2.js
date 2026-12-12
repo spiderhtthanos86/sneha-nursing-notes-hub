@@ -41,6 +41,7 @@ function sanitizeFilenameBase(filenameBase) {
 
 /**
  * Generate a temporary 15-minute presigned download URL from private Backblaze B2 storage.
+ * Automatically preserves .zip vs .pdf extension and content type.
  */
 async function createPresignedPdfUrl(b2FileKey, filenameBase = "nursing-notes") {
   const bucket = process.env.B2_BUCKET_NAME;
@@ -52,12 +53,15 @@ async function createPresignedPdfUrl(b2FileKey, filenameBase = "nursing-notes") 
   }
 
   const safeName = sanitizeFilenameBase(filenameBase);
+  const isZip = String(b2FileKey).toLowerCase().endsWith(".zip");
+  const ext = isZip ? "zip" : "pdf";
+  const contentType = isZip ? "application/zip" : "application/pdf";
 
   const command = new GetObjectCommand({
     Bucket: bucket,
     Key: b2FileKey,
-    ResponseContentDisposition: `attachment; filename="${safeName}.pdf"`,
-    ResponseContentType: "application/pdf",
+    ResponseContentDisposition: `attachment; filename="${safeName}.${ext}"`,
+    ResponseContentType: contentType,
   });
 
   const client = getB2Client();
@@ -90,7 +94,7 @@ async function createPresignedSampleViewUrl(sampleB2Key, filenameBase = "sample-
 }
 
 /**
- * Generate a temporary 15-minute presigned PUT URL so the Admin UI can upload PDFs
+ * Generate a temporary 15-minute presigned PUT URL so the Admin UI can upload PDFs or ZIPs
  * directly from the browser to Backblaze B2 (bypassing Vercel's 4.5 MB body limit).
  */
 async function createPresignedUploadUrl(b2FileKey, contentType = "application/pdf") {

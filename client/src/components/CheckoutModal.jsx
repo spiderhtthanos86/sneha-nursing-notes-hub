@@ -4,14 +4,18 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Download,
+  Layers,
   Lock,
   Loader2,
   ShieldCheck,
   X,
 } from "lucide-react";
 import { saveOrderToLocal } from "../utils/storage";
+import { getNoteTypeMeta } from "../utils/noteTypes";
 
 function loadRazorpayScript() {
   return new Promise((resolve) => {
@@ -32,6 +36,7 @@ export default function CheckoutModal({ note, onClose }) {
   const [buyerName, setBuyerName] = useState("");
   const [buyerEmail, setBuyerEmail] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
+  const [showInside, setShowInside] = useState(false);
   const [loading, setLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
   const [error, setError] = useState("");
@@ -39,6 +44,14 @@ export default function CheckoutModal({ note, onClose }) {
   const [copied, setCopied] = useState(false);
 
   if (!note) return null;
+
+  const typeMeta = getNoteTypeMeta(note.noteType);
+  const breakdown = Array.isArray(note.contentsBreakdown)
+    ? note.contentsBreakdown.filter((s) => s.title || (s.items && s.items.length > 0))
+    : [];
+  const hasInsideDetails =
+    breakdown.length > 0 ||
+    (Array.isArray(note.topicsCovered) && note.topicsCovered.length > 0);
 
   function handleCopyOrderId() {
     if (!paidResult?.orderNumber) return;
@@ -51,14 +64,6 @@ export default function CheckoutModal({ note, onClose }) {
   async function handleCheckoutSubmit(e) {
     e.preventDefault();
     setError("");
-
-    if (note.isPreviewFallback) {
-      setError(
-        "Database preview mode is active. Connect MongoDB Atlas, Backblaze B2, and Razorpay keys in .env and run the seed script to enable live checkout."
-      );
-      return;
-    }
-
     setLoading(true);
     setStatusMessage("Creating your order...");
 
@@ -115,7 +120,7 @@ export default function CheckoutModal({ note, onClose }) {
         handler: async (response) => {
           try {
             setLoading(true);
-            setStatusMessage("Verifying payment & unlocking PDF...");
+            setStatusMessage("Verifying payment & unlocking file...");
 
             const verifyRes = await fetch("/api/orders/verify", {
               method: "POST",
@@ -148,7 +153,6 @@ export default function CheckoutModal({ note, onClose }) {
             setStatusMessage("");
             setLoading(false);
 
-            // Trigger immediate download via browser navigation/anchor
             if (verifyData.downloadUrl) {
               const link = document.createElement("a");
               link.href = verifyData.downloadUrl;
@@ -168,7 +172,8 @@ export default function CheckoutModal({ note, onClose }) {
       const rzp = new window.Razorpay(options);
       rzp.on("payment.failed", (resp) => {
         setError(
-          resp?.error?.description || "Payment was declined or cancelled. Please try again."
+          resp?.error?.description ||
+            "Payment was declined or cancelled. Please try again."
         );
         setLoading(false);
         setStatusMessage("");
@@ -192,7 +197,7 @@ export default function CheckoutModal({ note, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-modal-title"
-        className="bg-white rounded-[15px] p-6 sm:p-7 w-full max-w-[450px] relative shadow-2xl border border-[#dce8f3] max-h-[92vh] overflow-y-auto"
+        className="bg-white rounded-[15px] p-6 sm:p-7 w-full max-w-[465px] relative shadow-2xl border border-[#dce8f3] max-h-[92vh] overflow-y-auto"
       >
         <button
           type="button"
@@ -207,25 +212,77 @@ export default function CheckoutModal({ note, onClose }) {
         {!paidResult ? (
           <>
             <span className="text-[10px] tracking-[2px] text-medpink font-bold uppercase">
-              INSTANT PDF CHECKOUT
+              INSTANT {note.fileFormat === "zip" ? "ZIP BUNDLE" : "PDF"} CHECKOUT
             </span>
             <h2
               id="checkout-modal-title"
-              className="text-[22px] font-bold text-navy mt-1 mb-2 pr-6"
+              className="text-[21px] font-bold text-navy mt-1 mb-2 pr-6"
             >
               {note.title}
             </h2>
-            <div className="flex flex-wrap items-center gap-2 text-[12px] text-medmuted mb-4 pb-3 border-b border-[#e5eff8]">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-medmuted mb-3 pb-3 border-b border-[#e5eff8]">
+              <span
+                className={`font-bold px-2.5 py-0.5 rounded-full border ${typeMeta.badgeBg} ${typeMeta.badgeText} ${typeMeta.badgeBorder}`}
+              >
+                {typeMeta.shortLabel}
+              </span>
               <span className="bg-[#eaf5ff] text-medblue font-bold px-2.5 py-0.5 rounded-full">
                 {note.semesterOrExam}
               </span>
               <span className="bg-[#f4f8fc] text-navy font-bold px-2.5 py-0.5 rounded-full">
-                {note.pageCount} Pages PDF
+                {note.pageCount} Pages · {note.fileFormat === "zip" ? "ZIP" : "PDF"}
               </span>
-              <span className="ml-auto text-[18px] font-bold text-medgreen">
+              <span className="ml-auto text-[19px] font-bold text-medgreen">
                 ₹{note.priceInr}
               </span>
             </div>
+
+            {hasInsideDetails && (
+              <div className="mb-4">
+                <button
+                  type="button"
+                  onClick={() => setShowInside((prev) => !prev)}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-[#f4f9fe] hover:bg-[#eaf4fb] border border-[#d6e7f5] text-[12px] font-bold text-navy cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5 text-medblue" />
+                    What&apos;s Inside This Pack
+                  </span>
+                  {showInside ? (
+                    <ChevronUp className="w-4 h-4" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4" />
+                  )}
+                </button>
+
+                {showInside && (
+                  <div className="mt-2 p-3 rounded-lg bg-[#f8fbff] border border-[#dce9f5] max-h-[160px] overflow-y-auto space-y-2 text-[11.5px]">
+                    {breakdown.length > 0 ? (
+                      breakdown.map((sec, i) => (
+                        <div key={i}>
+                          {sec.title && (
+                            <div className="font-bold text-navy">{sec.title}</div>
+                          )}
+                          {sec.items?.length > 0 && (
+                            <ul className="list-disc pl-4 text-[#355370]">
+                              {sec.items.map((item, j) => (
+                                <li key={j}>{item}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      ))
+                    ) : (
+                      <ul className="list-disc pl-4 text-[#355370]">
+                        {note.topicsCovered.map((t, i) => (
+                          <li key={i}>{t}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             {error && (
               <div className="mb-4 p-3 rounded-lg bg-[#fff1f4] border border-[#f8c7d4] text-[#9e1c40] text-[12px] leading-relaxed">
@@ -282,7 +339,7 @@ export default function CheckoutModal({ note, onClose }) {
                   <b>Important:</b> Do <b>not</b> close, refresh, or leave this
                   app/page during payment. After payment succeeds, you will get
                   your <b>Order ID</b> (copy it!) and your{" "}
-                  <b>PDF download will start automatically</b>.
+                  <b>download will start automatically</b>.
                 </span>
               </div>
 
@@ -308,7 +365,9 @@ export default function CheckoutModal({ note, onClose }) {
             <div className="mt-4 flex items-center gap-2 text-[11px] text-medmuted bg-medpale p-2.5 rounded-lg">
               <ShieldCheck className="w-4 h-4 text-medblue shrink-0" />
               <span>
-                No account needed. Your PDF unlocks immediately after Razorpay payment and stays saved under your Order ID for up to 3 re-downloads.
+                No account needed. Your notes unlock immediately after Razorpay
+                payment and stay saved under your Order ID for up to 3
+                re-downloads.
               </span>
             </div>
           </>
@@ -321,7 +380,7 @@ export default function CheckoutModal({ note, onClose }) {
               PAYMENT SUCCESSFUL
             </span>
             <h2 className="text-[22px] font-bold text-navy mt-1 mb-1">
-              Your Nursing PDF is Ready!
+              Your Nursing Notes Are Ready!
             </h2>
             <p className="text-[13px] text-medmuted mb-4">
               {paidResult.noteTitle || note.title}
@@ -354,7 +413,8 @@ export default function CheckoutModal({ note, onClose }) {
                 </button>
               </div>
               <div className="text-[11px] text-medmuted mt-1.5">
-                Downloads used: {paidResult.downloadCount} of {paidResult.maxDownloads} · Link valid for 15 minutes
+                Downloads used: {paidResult.downloadCount} of{" "}
+                {paidResult.maxDownloads} · Link valid for 15 minutes
               </div>
               {paidResult.invoiceSent && (
                 <div className="text-[11px] text-medgreen font-bold mt-1">
@@ -368,7 +428,7 @@ export default function CheckoutModal({ note, onClose }) {
               className="w-full bg-medgreen hover:bg-[#126f40] text-white font-bold py-3.5 px-4 rounded-lg text-[14px] inline-flex items-center justify-center gap-2 transition-colors"
             >
               <Download className="w-4 h-4" />
-              Download PDF Now
+              Download {note.fileFormat === "zip" ? "ZIP Bundle" : "PDF"} Now
             </a>
 
             <div className="mt-4 text-[12px] text-medmuted">

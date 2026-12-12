@@ -4,13 +4,16 @@ import {
   Edit3,
   Eye,
   EyeOff,
+  FileArchive,
   FileText,
   IndianRupee,
   KeyRound,
+  Layers,
   Loader2,
   LogOut,
   Mail,
   Phone,
+  Plus,
   PlusCircle,
   RefreshCw,
   Search,
@@ -18,38 +21,46 @@ import {
   Trash2,
   UploadCloud,
   Users,
+  X,
 } from "lucide-react";
+import {
+  COURSE_OPTIONS,
+  NOTE_TYPES,
+  SEMESTER_OPTIONS,
+  SUBJECT_OPTIONS,
+  getNoteTypeMeta,
+} from "../utils/noteTypes";
 
 const ADMIN_KEY_STORAGE = "sneha_admin_session_key_v1";
 
-const SUBJECT_OPTIONS = [
-  "Anatomy & Physiology",
-  "Medical-Surgical Nursing",
-  "Pharmacology",
-  "OBG",
-  "Pediatrics",
-  "Community Health",
-  "Microbiology",
-  "Fundamentals of Nursing",
-];
+const ICON_OPTIONS = ["📄", "📘", "📚", "🎓", "🏥", "🫀", "🩺", "💊", "🤱", "👶"];
 
-const ICON_OPTIONS = ["🫀", "🩺", "💊", "🤱", "🧫", "📘", "⚕️", "🧠", "🦴", "👶"];
+const EMPTY_SECTION = { title: "", itemsText: "" };
 
 const EMPTY_FORM = {
+  noteType: "subject",
   title: "",
+  courseName: "B.Sc. Nursing",
+  semesterName: "Semester 1",
   subject: "Anatomy & Physiology",
-  semesterOrExam: "",
-  priceInr: "",
+  unitName: "",
+  topicName: "",
+  priceInr: "151",
   pageCount: "",
-  icon: "📘",
+  icon: "📚",
   description: "",
   topicsText: "",
+  sections: [{ title: "", itemsText: "" }],
   b2FileKey: "",
   sampleB2Key: "",
+  fileFormat: "pdf",
   isActive: true,
 };
 
-async function uploadPdfDirectToStorage(file, folder, adminKey, onProgress) {
+async function uploadFileDirectToStorage(file, folder, noteType, adminKey, onProgress) {
+  const isZip = file.name.toLowerCase().endsWith(".zip");
+  const contentType = isZip ? "application/zip" : "application/pdf";
+
   const res = await fetch("/api/admin/upload-url", {
     method: "POST",
     headers: {
@@ -59,7 +70,8 @@ async function uploadPdfDirectToStorage(file, folder, adminKey, onProgress) {
     body: JSON.stringify({
       filename: file.name,
       folder,
-      contentType: "application/pdf",
+      noteType,
+      contentType,
     }),
   });
 
@@ -71,7 +83,7 @@ async function uploadPdfDirectToStorage(file, folder, adminKey, onProgress) {
   await new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", data.uploadUrl, true);
-    xhr.setRequestHeader("Content-Type", "application/pdf");
+    xhr.setRequestHeader("Content-Type", data.contentType || contentType);
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable && typeof onProgress === "function") {
@@ -94,13 +106,16 @@ async function uploadPdfDirectToStorage(file, folder, adminKey, onProgress) {
     };
 
     xhr.onerror = () => {
-      reject(new Error("Network error during PDF upload. Please try again."));
+      reject(new Error("Network error during upload. Please try again."));
     };
 
     xhr.send(file);
   });
 
-  return data.fileKey;
+  return {
+    fileKey: data.fileKey,
+    fileFormat: data.fileFormat || (isZip ? "zip" : "pdf"),
+  };
 }
 
 export default function AdminPage() {
@@ -114,6 +129,7 @@ export default function AdminPage() {
 
   const [notes, setNotes] = useState([]);
   const [notesLoading, setNotesLoading] = useState(false);
+  const [notesTypeFilter, setNotesTypeFilter] = useState("all");
 
   const [activeTab, setActiveTab] = useState("notes"); // "notes" | "orders"
   const [orders, setOrders] = useState([]);
@@ -127,7 +143,7 @@ export default function AdminPage() {
 
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
-  const [paidPdfFile, setPaidPdfFile] = useState(null);
+  const [paidFile, setPaidFile] = useState(null);
   const [samplePdfFile, setSamplePdfFile] = useState(null);
 
   const [saving, setSaving] = useState(false);
@@ -135,6 +151,8 @@ export default function AdminPage() {
   const [uploadProgress, setUploadProgress] = useState(null);
   const [formError, setFormError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+
+  const currentTypeMeta = getNoteTypeMeta(form.noteType);
 
   async function fetchAdminNotes(keyToUse) {
     setNotesLoading(true);
@@ -214,18 +232,75 @@ export default function AdminPage() {
   function resetForm() {
     setEditingId(null);
     setForm(EMPTY_FORM);
-    setPaidPdfFile(null);
+    setPaidFile(null);
     setSamplePdfFile(null);
     setFormError("");
     setSaveStatus("");
   }
 
+  function handleSelectNoteType(newType) {
+    const meta = getNoteTypeMeta(newType);
+    setForm((prev) => ({
+      ...prev,
+      noteType: newType,
+      priceInr: editingId ? prev.priceInr : String(meta.defaultPrice),
+      icon: editingId ? prev.icon : meta.defaultIcon,
+      subject:
+        (newType === "semester" || newType === "course") &&
+        prev.subject === "Anatomy & Physiology"
+          ? "All Subjects"
+          : newType !== "semester" &&
+              newType !== "course" &&
+              prev.subject === "All Subjects"
+            ? "Anatomy & Physiology"
+            : prev.subject,
+    }));
+  }
+
+  function handleSectionChange(index, field, value) {
+    setForm((prev) => {
+      const updated = prev.sections.map((sec, idx) =>
+        idx === index ? { ...sec, [field]: value } : sec
+      );
+      return { ...prev, sections: updated };
+    });
+  }
+
+  function handleAddSection() {
+    setForm((prev) => ({
+      ...prev,
+      sections: [...prev.sections, { ...EMPTY_SECTION }],
+    }));
+  }
+
+  function handleRemoveSection(index) {
+    setForm((prev) => {
+      const remaining = prev.sections.filter((_, idx) => idx !== index);
+      return {
+        ...prev,
+        sections: remaining.length > 0 ? remaining : [{ ...EMPTY_SECTION }],
+      };
+    });
+  }
+
   function handleEditClick(note) {
+    const mappedSections =
+      Array.isArray(note.contentsBreakdown) && note.contentsBreakdown.length > 0
+        ? note.contentsBreakdown.map((sec) => ({
+            title: sec.title || "",
+            itemsText: Array.isArray(sec.items) ? sec.items.join("\n") : "",
+          }))
+        : [{ ...EMPTY_SECTION }];
+
     setEditingId(note._id);
     setForm({
+      noteType: note.noteType || "subject",
       title: note.title || "",
+      courseName: note.courseName || "B.Sc. Nursing",
+      semesterName: note.semesterName || "",
       subject: note.subject || "Anatomy & Physiology",
-      semesterOrExam: note.semesterOrExam || "",
+      unitName: note.unitName || "",
+      topicName: note.topicName || "",
       priceInr: String(note.priceInr || ""),
       pageCount: String(note.pageCount || ""),
       icon: note.icon || "📘",
@@ -233,14 +308,17 @@ export default function AdminPage() {
       topicsText: Array.isArray(note.topicsCovered)
         ? note.topicsCovered.join("\n")
         : "",
+      sections: mappedSections,
       b2FileKey: note.b2FileKey || "",
       sampleB2Key: note.sampleB2Key || "",
+      fileFormat: note.fileFormat || "pdf",
       isActive: note.isActive !== false,
     });
-    setPaidPdfFile(null);
+    setPaidFile(null);
     setSamplePdfFile(null);
     setFormError("");
     setSuccessMsg("");
+    setActiveTab("notes");
     window.scrollTo({ top: 180, behavior: "smooth" });
   }
 
@@ -249,50 +327,70 @@ export default function AdminPage() {
     setFormError("");
     setSuccessMsg("");
 
-    if (!editingId && !paidPdfFile && !form.b2FileKey.trim()) {
-      setFormError("Please select the full paid PDF file from your device.");
+    if (!editingId && !paidFile && !form.b2FileKey.trim()) {
+      setFormError("Please select the full paid PDF or ZIP file from your device.");
       return;
     }
 
     setSaving(true);
 
     try {
-      let finalB2Key = form.b2FileKey.trim();
-      let finalSampleB2Key = form.sampleB2Key.trim();
+      let finalFileKey = form.b2FileKey.trim();
+      let finalFileFormat = form.fileFormat || "pdf";
+      let finalSampleKey = form.sampleB2Key.trim();
 
-      if (paidPdfFile) {
-        setSaveStatus("Uploading paid PDF...");
-        setUploadProgress({ label: "Uploading Paid PDF", percent: 0 });
-        finalB2Key = await uploadPdfDirectToStorage(
-          paidPdfFile,
+      if (paidFile) {
+        setSaveStatus("Uploading paid file...");
+        setUploadProgress({ label: "Uploading Paid Notes File", percent: 0 });
+        const uploaded = await uploadFileDirectToStorage(
+          paidFile,
           "notes",
+          form.noteType,
           adminKey,
-          (pct) => setUploadProgress({ label: "Uploading Paid PDF", percent: pct })
+          (pct) =>
+            setUploadProgress({ label: "Uploading Paid Notes File", percent: pct })
         );
+        finalFileKey = uploaded.fileKey;
+        finalFileFormat = uploaded.fileFormat;
       }
 
       if (samplePdfFile) {
         setSaveStatus("Uploading 2-page free sample PDF...");
         setUploadProgress({ label: "Uploading Free Sample PDF", percent: 0 });
-        finalSampleB2Key = await uploadPdfDirectToStorage(
+        const uploadedSample = await uploadFileDirectToStorage(
           samplePdfFile,
           "samples",
+          form.noteType,
           adminKey,
           (pct) =>
             setUploadProgress({ label: "Uploading Free Sample PDF", percent: pct })
         );
+        finalSampleKey = uploadedSample.fileKey;
       }
 
       setUploadProgress(null);
-
       setSaveStatus(
         editingId ? "Updating note details..." : "Publishing note to website..."
       );
 
+      const contentsBreakdown = form.sections
+        .map((sec) => ({
+          title: sec.title.trim(),
+          items: sec.itemsText
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean),
+        }))
+        .filter((sec) => sec.title || sec.items.length > 0);
+
       const payload = {
+        noteType: form.noteType,
         title: form.title.trim(),
+        courseName: form.courseName.trim(),
+        semesterName: form.semesterName.trim(),
         subject: form.subject.trim(),
-        semesterOrExam: form.semesterOrExam.trim(),
+        unitName: form.unitName.trim(),
+        topicName: form.topicName.trim(),
         priceInr: Number(form.priceInr),
         pageCount: Number(form.pageCount),
         icon: form.icon,
@@ -301,8 +399,10 @@ export default function AdminPage() {
           .split(/\r?\n/)
           .map((t) => t.trim())
           .filter(Boolean),
-        b2FileKey: finalB2Key,
-        sampleB2Key: finalSampleB2Key,
+        contentsBreakdown,
+        b2FileKey: finalFileKey,
+        fileFormat: finalFileFormat,
+        sampleB2Key: finalSampleKey,
         isActive: form.isActive,
       };
 
@@ -384,6 +484,11 @@ export default function AdminPage() {
     }
   }
 
+  const visibleAdminNotes =
+    notesTypeFilter === "all"
+      ? notes
+      : notes.filter((n) => (n.noteType || "subject") === notesTypeFilter);
+
   return (
     <>
       <section className="hero-bg py-10">
@@ -395,9 +500,10 @@ export default function AdminPage() {
             <h1 className="text-[30px] md:text-[40px] font-bold mt-2.5 mb-1">
               Manage <span className="text-medgold">Nursing Notes</span>
             </h1>
-            <p className="text-[#e2f2ff] text-[13px] max-w-[600px]">
-              Upload paid PDFs and optional 2-page free samples directly from
-              your device, set prices in INR, and edit or hide notes anytime.
+            <p className="text-[#e2f2ff] text-[13px] max-w-[620px]">
+              Upload Topic PDFs (₹11), Complete Units (₹51), Subjects (₹151),
+              Semesters (₹799), or Courses—automatically organized in secure
+              cloud storage.
             </p>
           </div>
           {authenticated && (
@@ -414,7 +520,7 @@ export default function AdminPage() {
       </section>
 
       <section className="py-12 bg-medpale min-h-[60vh]">
-        <div className="wrap max-w-[980px]">
+        <div className="wrap max-w-[1000px]">
           {!authenticated ? (
             <div className="max-w-[440px] mx-auto bg-white border border-[#e0eaf2] rounded-[15px] p-6 md:p-8 shadow-[0_7px_22px_#173d5b0b]">
               <div className="w-12 h-12 rounded-xl bg-[#eaf5ff] text-medblue flex items-center justify-center mb-4">
@@ -425,7 +531,7 @@ export default function AdminPage() {
               </h2>
               <p className="text-[13px] text-medmuted mb-5">
                 Enter your <b>Admin Secret Key</b> to upload and manage nursing
-                PDF notes.
+                notes.
               </p>
 
               {authError && (
@@ -671,420 +777,699 @@ export default function AdminPage() {
                   </div>
                 </div>
               ) : (
-              <>
-              {/* Upload / Edit Form */}
-              <div className="bg-white border border-[#e0eaf2] rounded-[15px] p-6 md:p-8 shadow-[0_7px_22px_#173d5b0b]">
-                <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-[#edf4fa]">
-                  <div>
-                    <span className="text-[10px] tracking-[2px] text-medpink font-bold uppercase">
-                      {editingId ? "EDITING EXISTING NOTE" : "ADD NEW NOTE"}
-                    </span>
-                    <h2 className="text-[22px] font-bold text-navy mt-0.5">
-                      {editingId
-                        ? "Update Note Details"
-                        : "Upload & Publish Nursing PDF"}
-                    </h2>
-                  </div>
-                  {editingId && (
-                    <button
-                      type="button"
-                      onClick={resetForm}
-                      className="text-[12px] font-bold text-medblue bg-[#eaf5ff] px-3.5 py-2 rounded-lg cursor-pointer"
-                    >
-                      + Switch to Add New Note
-                    </button>
-                  )}
-                </div>
-
-                {formError && (
-                  <div className="mb-4 p-3.5 rounded-lg bg-[#fff1f4] border border-[#f8c7d4] text-[#9e1c40] text-[13px]">
-                    {formError}
-                  </div>
-                )}
-
-                {successMsg && (
-                  <div className="mb-4 p-3.5 rounded-lg bg-[#f1fbf5] border border-[#bce8ce] text-medgreen text-[13px] font-bold flex items-center gap-2">
-                    <CheckCircle2 className="w-5 h-5 shrink-0" />
-                    <span>{successMsg}</span>
-                  </div>
-                )}
-
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[12px] font-bold text-navy mb-1">
-                        Note Title *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={form.title}
-                        onChange={(e) =>
-                          setForm({ ...form, title: e.target.value })
-                        }
-                        placeholder="e.g. Anatomy & Physiology Unit 1–5 Notes"
-                        className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[12px] font-bold text-navy mb-1">
-                        Subject *
-                      </label>
-                      <select
-                        value={
-                          SUBJECT_OPTIONS.includes(form.subject)
-                            ? form.subject
-                            : "__custom"
-                        }
-                        onChange={(e) => {
-                          if (e.target.value === "__custom") {
-                            setForm({ ...form, subject: "" });
-                          } else {
-                            setForm({ ...form, subject: e.target.value });
-                          }
-                        }}
-                        className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] bg-white focus:outline-none focus:border-medblue"
-                      >
-                        {SUBJECT_OPTIONS.map((subj) => (
-                          <option key={subj} value={subj}>
-                            {subj}
-                          </option>
-                        ))}
-                        <option value="__custom">Other (Custom Subject)</option>
-                      </select>
-                      {!SUBJECT_OPTIONS.includes(form.subject) && (
-                        <input
-                          type="text"
-                          required
-                          value={form.subject}
-                          onChange={(e) =>
-                            setForm({ ...form, subject: e.target.value })
-                          }
-                          placeholder="Type custom subject name"
-                          className="mt-2 w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-                        />
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                      <label className="block text-[12px] font-bold text-navy mb-1">
-                        Course / Semester / Exam *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={form.semesterOrExam}
-                        onChange={(e) =>
-                          setForm({ ...form, semesterOrExam: e.target.value })
-                        }
-                        placeholder="e.g. B.Sc. Nursing 1st Year / GNM"
-                        className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[12px] font-bold text-navy mb-1">
-                        Price in INR (₹) *
-                      </label>
-                      <input
-                        type="number"
-                        min="1"
-                        required
-                        value={form.priceInr}
-                        onChange={(e) =>
-                          setForm({ ...form, priceInr: e.target.value })
-                        }
-                        placeholder="e.g. 199"
-                        className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[12px] font-bold text-navy mb-1">
-                        Total Pages *
-                      </label>
-                      <input
-                        type="number"
-                        min="1"
-                        required
-                        value={form.pageCount}
-                        onChange={(e) =>
-                          setForm({ ...form, pageCount: e.target.value })
-                        }
-                        placeholder="e.g. 148"
-                        className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[12px] font-bold text-navy mb-1.5">
-                      Card Icon
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {ICON_OPTIONS.map((emoji) => (
+                <>
+                  {/* Upload / Edit Form */}
+                  <div className="bg-white border border-[#e0eaf2] rounded-[15px] p-6 md:p-8 shadow-[0_7px_22px_#173d5b0b]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-[#edf4fa]">
+                      <div>
+                        <span className="text-[10px] tracking-[2px] text-medpink font-bold uppercase">
+                          {editingId ? "EDITING EXISTING NOTE" : "ADD NEW NOTE"}
+                        </span>
+                        <h2 className="text-[22px] font-bold text-navy mt-0.5">
+                          {editingId
+                            ? "Update Note Details"
+                            : "Upload & Publish Nursing Notes"}
+                        </h2>
+                      </div>
+                      {editingId && (
                         <button
-                          key={emoji}
                           type="button"
-                          onClick={() => setForm({ ...form, icon: emoji })}
-                          className={`w-10 h-10 rounded-lg border text-[20px] flex items-center justify-center cursor-pointer ${
-                            form.icon === emoji
-                              ? "border-medblue bg-[#eaf5ff] ring-2 ring-medblue/30"
-                              : "border-[#d5e3ef] bg-white hover:bg-medpale"
-                          }`}
+                          onClick={resetForm}
+                          className="text-[12px] font-bold text-medblue bg-[#eaf5ff] px-3.5 py-2 rounded-lg cursor-pointer"
                         >
-                          {emoji}
+                          + Switch to Add New Note
                         </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[12px] font-bold text-navy mb-1">
-                      Short Description *
-                    </label>
-                    <textarea
-                      rows={2}
-                      required
-                      value={form.description}
-                      onChange={(e) =>
-                        setForm({ ...form, description: e.target.value })
-                      }
-                      placeholder="Concise, exam-oriented notes covering important university questions and diagrams..."
-                      className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[12px] font-bold text-navy mb-1">
-                      Topics Covered (write one topic per line)
-                    </label>
-                    <textarea
-                      rows={4}
-                      value={form.topicsText}
-                      onChange={(e) =>
-                        setForm({ ...form, topicsText: e.target.value })
-                      }
-                      placeholder={"Cell Structure & Tissues\nCardiovascular System\nNervous System & Special Senses"}
-                      className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-                    />
-                  </div>
-
-                  {/* PDF Uploads */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                    <div className="p-4 rounded-xl border-2 border-dashed border-[#b9d6ee] bg-[#f8fbff]">
-                      <label className="block text-[12px] font-bold text-navy mb-1">
-                        1. Full Paid PDF File {!editingId && "*"}
-                      </label>
-                      <p className="text-[11px] text-medmuted mb-2.5">
-                        Stored privately in secure cloud storage. Students only
-                        get a 15-min link after Razorpay payment.
-                      </p>
-                      <input
-                        type="file"
-                        accept=".pdf,application/pdf"
-                        onChange={(e) =>
-                          setPaidPdfFile(e.target.files?.[0] || null)
-                        }
-                        className="block w-full text-[12px] text-navy file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-[12px] file:font-bold file:bg-navy file:text-white hover:file:bg-[#0d2846] cursor-pointer"
-                      />
-                      {paidPdfFile ? (
-                        <div className="mt-2 text-[11px] font-bold text-medgreen">
-                          Selected: {paidPdfFile.name} (
-                          {(paidPdfFile.size / (1024 * 1024)).toFixed(2)} MB)
-                        </div>
-                      ) : form.b2FileKey ? (
-                        <div className="mt-2 text-[11px] text-medblue font-bold truncate">
-                          Current file: {form.b2FileKey}
-                        </div>
-                      ) : null}
-                    </div>
-
-                    <div className="p-4 rounded-xl border-2 border-dashed border-[#d8e6f3] bg-[#fbfdff]">
-                      <label className="block text-[12px] font-bold text-navy mb-1">
-                        2. Free 2-Page Sample PDF (Optional)
-                      </label>
-                      <p className="text-[11px] text-medmuted mb-2.5">
-                        Lets students preview 2 sample pages before buying.
-                      </p>
-                      <input
-                        type="file"
-                        accept=".pdf,application/pdf"
-                        onChange={(e) =>
-                          setSamplePdfFile(e.target.files?.[0] || null)
-                        }
-                        className="block w-full text-[12px] text-navy file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-[12px] file:font-bold file:bg-[#eaf4fb] file:text-navy hover:file:bg-[#d8ecfb] cursor-pointer"
-                      />
-                      {samplePdfFile ? (
-                        <div className="mt-2 text-[11px] font-bold text-medgreen">
-                          Selected sample: {samplePdfFile.name}
-                        </div>
-                      ) : form.sampleB2Key ? (
-                        <div className="mt-2 text-[11px] text-medblue font-bold truncate">
-                          Current sample: {form.sampleB2Key}
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  {uploadProgress && (
-                    <div className="p-3.5 rounded-xl bg-[#f4f9fe] border border-[#cde2f5]">
-                      <div className="flex justify-between items-center text-[12px] font-bold text-navy mb-1.5">
-                        <span>{uploadProgress.label}</span>
-                        <span className="text-medblue">{uploadProgress.percent}%</span>
-                      </div>
-                      <div className="w-full h-2.5 bg-[#dcebf7] rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-medgreen transition-all duration-150 rounded-full"
-                          style={{ width: `${uploadProgress.percent}%` }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="pt-2 flex flex-wrap items-center gap-3">
-                    <button
-                      type="submit"
-                      disabled={saving}
-                      className="bg-medgreen hover:bg-[#126f40] text-white font-bold py-3.5 px-6 rounded-lg text-[14px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-70"
-                    >
-                      {saving ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          {saveStatus || "Saving..."}
-                        </>
-                      ) : editingId ? (
-                        <>
-                          <UploadCloud className="w-4 h-4" />
-                          Save Changes
-                        </>
-                      ) : (
-                        <>
-                          <PlusCircle className="w-4 h-4" />
-                          Upload PDF &amp; Publish Note
-                        </>
                       )}
-                    </button>
+                    </div>
 
-                    {editingId && (
-                      <button
-                        type="button"
-                        onClick={resetForm}
-                        disabled={saving}
-                        className="bg-[#edf4fa] hover:bg-[#dceaf6] text-navy font-bold py-3.5 px-5 rounded-lg text-[13px] cursor-pointer"
-                      >
-                        Cancel Edit
-                      </button>
+                    {formError && (
+                      <div className="mb-4 p-3.5 rounded-lg bg-[#fff1f4] border border-[#f8c7d4] text-[#9e1c40] text-[13px]">
+                        {formError}
+                      </div>
                     )}
-                  </div>
-                </form>
-              </div>
 
-              {/* Existing Notes List */}
-              <div className="bg-white border border-[#e0eaf2] rounded-[15px] p-6 md:p-8 shadow-[0_7px_22px_#173d5b0b]">
-                <div className="flex items-center justify-between gap-3 mb-5">
-                  <div>
-                    <h2 className="text-[20px] font-bold text-navy">
-                      Your Listed Notes ({notes.length})
-                    </h2>
-                    <p className="text-[12px] text-medmuted">
-                      Edit prices, hide notes temporarily, or delete the starter
-                      sample notes once your real PDFs are published.
-                    </p>
-                  </div>
-                </div>
+                    {successMsg && (
+                      <div className="mb-4 p-3.5 rounded-lg bg-[#f1fbf5] border border-[#bce8ce] text-medgreen text-[13px] font-bold flex items-center gap-2">
+                        <CheckCircle2 className="w-5 h-5 shrink-0" />
+                        <span>{successMsg}</span>
+                      </div>
+                    )}
 
-                {notesLoading ? (
-                  <div className="py-8 text-center text-medmuted text-[13px]">
-                    Loading notes...
-                  </div>
-                ) : notes.length === 0 ? (
-                  <div className="py-8 text-center text-medmuted text-[13px]">
-                    No notes in database yet. Use the form above to publish your
-                    first nursing PDF!
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {notes.map((note) => (
-                      <div
-                        key={note._id}
-                        className="border border-[#e2ecf5] rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#fcfdff]"
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className="w-11 h-11 rounded-lg bg-[#eaf5ff] flex items-center justify-center text-[22px] shrink-0">
-                            {note.icon || "📘"}
-                          </div>
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="font-bold text-navy text-[15px]">
-                                {note.title}
-                              </h3>
-                              <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                  note.isActive
-                                    ? "bg-[#e5f7ee] text-medgreen"
-                                    : "bg-[#f1f5f9] text-medmuted"
+                    <form onSubmit={handleSubmit} className="space-y-5">
+                      {/* Step 1: Note Type Color-Coded Selector */}
+                      <div>
+                        <label className="block text-[12px] font-bold text-navy mb-2">
+                          1. Choose Note Type (Sets Color Tag, Default Price &amp; Cloud Folder) *
+                        </label>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                          {NOTE_TYPES.map((t) => {
+                            const selected = form.noteType === t.value;
+                            return (
+                              <button
+                                key={t.value}
+                                type="button"
+                                onClick={() => handleSelectNoteType(t.value)}
+                                className={`p-3 rounded-xl border text-left relative overflow-hidden cursor-pointer transition-all ${
+                                  selected
+                                    ? `${t.badgeBg} ${t.badgeText} ${t.badgeBorder} ring-2 ${t.cardRing}`
+                                    : "bg-white text-navy border-[#d5e3ef] hover:border-medblue"
                                 }`}
                               >
-                                {note.isActive ? "Live" : "Hidden"}
-                              </span>
-                            </div>
-                            <div className="text-[12px] text-medmuted mt-0.5">
-                              {note.subject} · {note.semesterOrExam} ·{" "}
-                              <b className="text-medgreen">₹{note.priceInr}</b>{" "}
-                              · {note.pageCount} pages
-                            </div>
-                            <div className="text-[11px] text-[#55708a] mt-1 inline-flex items-center gap-1">
-                              <FileText className="w-3 h-3" />
-                              PDF File: {note.b2FileKey}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleEditClick(note)}
-                            className="inline-flex items-center gap-1 bg-[#eaf4fb] hover:bg-[#d8ecfb] text-navy font-bold text-[12px] px-3 py-2 rounded-lg cursor-pointer"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleActive(note)}
-                            className="inline-flex items-center gap-1 bg-[#f4f7fa] hover:bg-[#e5edf5] text-navy font-bold text-[12px] px-3 py-2 rounded-lg cursor-pointer"
-                          >
-                            {note.isActive ? (
-                              <>
-                                <EyeOff className="w-3.5 h-3.5" />
-                                Hide
-                              </>
-                            ) : (
-                              <>
-                                <Eye className="w-3.5 h-3.5" />
-                                Show
-                              </>
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(note)}
-                            className="inline-flex items-center gap-1 bg-[#fff1f4] hover:bg-[#ffe1e8] text-[#a31d41] font-bold text-[12px] px-3 py-2 rounded-lg cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            Delete
-                          </button>
+                                <div
+                                  className={`absolute top-0 left-0 right-0 h-1 ${t.accentBar}`}
+                                />
+                                <div className="text-[11px] font-bold mt-0.5">
+                                  {t.defaultIcon} {t.label}
+                                </div>
+                                <div className="text-[12px] font-bold text-medgreen mt-1">
+                                  ₹{t.defaultPrice}
+                                </div>
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
-                    ))}
+
+                      {/* Step 2: Core Metadata */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-[12px] font-bold text-navy mb-1">
+                            Note Title *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={form.title}
+                            onChange={(e) =>
+                              setForm({ ...form, title: e.target.value })
+                            }
+                            placeholder={
+                              form.noteType === "topic"
+                                ? "e.g. Structure of the Heart (Anatomy)"
+                                : form.noteType === "unit"
+                                  ? "e.g. Cardiovascular System Complete Unit"
+                                  : form.noteType === "semester"
+                                    ? "e.g. B.Sc. Nursing Semester 1 Complete Pack"
+                                    : "e.g. Anatomy & Physiology Complete Subject"
+                            }
+                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[12px] font-bold text-navy mb-1">
+                            Course *
+                          </label>
+                          <select
+                            value={
+                              COURSE_OPTIONS.includes(form.courseName)
+                                ? form.courseName
+                                : "__custom"
+                            }
+                            onChange={(e) => {
+                              if (e.target.value === "__custom") {
+                                setForm({ ...form, courseName: "" });
+                              } else {
+                                setForm({ ...form, courseName: e.target.value });
+                              }
+                            }}
+                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] bg-white focus:outline-none focus:border-medblue"
+                          >
+                            {COURSE_OPTIONS.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                            <option value="__custom">Other Course</option>
+                          </select>
+                          {!COURSE_OPTIONS.includes(form.courseName) && (
+                            <input
+                              type="text"
+                              required
+                              value={form.courseName}
+                              onChange={(e) =>
+                                setForm({ ...form, courseName: e.target.value })
+                              }
+                              placeholder="Type course name"
+                              className="mt-2 w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px]"
+                            />
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                        <div>
+                          <label className="block text-[12px] font-bold text-navy mb-1">
+                            Semester / Year *
+                          </label>
+                          <select
+                            value={
+                              SEMESTER_OPTIONS.includes(form.semesterName)
+                                ? form.semesterName
+                                : "__custom"
+                            }
+                            onChange={(e) => {
+                              if (e.target.value === "__custom") {
+                                setForm({ ...form, semesterName: "" });
+                              } else {
+                                setForm({
+                                  ...form,
+                                  semesterName: e.target.value,
+                                });
+                              }
+                            }}
+                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] bg-white focus:outline-none focus:border-medblue"
+                          >
+                            {SEMESTER_OPTIONS.map((s) => (
+                              <option key={s} value={s}>
+                                {s}
+                              </option>
+                            ))}
+                            <option value="__custom">Other</option>
+                          </select>
+                          {!SEMESTER_OPTIONS.includes(form.semesterName) && (
+                            <input
+                              type="text"
+                              value={form.semesterName}
+                              onChange={(e) =>
+                                setForm({
+                                  ...form,
+                                  semesterName: e.target.value,
+                                })
+                              }
+                              placeholder="e.g. Semester 1"
+                              className="mt-2 w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[13px]"
+                            />
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-[12px] font-bold text-navy mb-1">
+                            Subject *
+                          </label>
+                          <select
+                            value={
+                              SUBJECT_OPTIONS.includes(form.subject)
+                                ? form.subject
+                                : "__custom"
+                            }
+                            onChange={(e) => {
+                              if (e.target.value === "__custom") {
+                                setForm({ ...form, subject: "" });
+                              } else {
+                                setForm({ ...form, subject: e.target.value });
+                              }
+                            }}
+                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] bg-white focus:outline-none focus:border-medblue"
+                          >
+                            {SUBJECT_OPTIONS.map((subj) => (
+                              <option key={subj} value={subj}>
+                                {subj}
+                              </option>
+                            ))}
+                            <option value="__custom">Other Subject</option>
+                          </select>
+                          {!SUBJECT_OPTIONS.includes(form.subject) && (
+                            <input
+                              type="text"
+                              required
+                              value={form.subject}
+                              onChange={(e) =>
+                                setForm({ ...form, subject: e.target.value })
+                              }
+                              placeholder="Type custom subject"
+                              className="mt-2 w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[13px]"
+                            />
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-[12px] font-bold text-navy mb-1">
+                            Price in INR (₹) *
+                          </label>
+                          <input
+                            type="number"
+                            min="1"
+                            required
+                            value={form.priceInr}
+                            onChange={(e) =>
+                              setForm({ ...form, priceInr: e.target.value })
+                            }
+                            placeholder="e.g. 51"
+                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[12px] font-bold text-navy mb-1">
+                            Total Pages *
+                          </label>
+                          <input
+                            type="number"
+                            min="1"
+                            required
+                            value={form.pageCount}
+                            onChange={(e) =>
+                              setForm({ ...form, pageCount: e.target.value })
+                            }
+                            placeholder="e.g. 48"
+                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                          />
+                        </div>
+                      </div>
+
+                      {(form.noteType === "unit" || form.noteType === "topic") && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-[12px] font-bold text-navy mb-1">
+                              Unit Name (helps search)
+                            </label>
+                            <input
+                              type="text"
+                              value={form.unitName}
+                              onChange={(e) =>
+                                setForm({ ...form, unitName: e.target.value })
+                              }
+                              placeholder="e.g. Unit 3: Cardiovascular System"
+                              className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px]"
+                            />
+                          </div>
+                          {form.noteType === "topic" && (
+                            <div>
+                              <label className="block text-[12px] font-bold text-navy mb-1">
+                                Topic Name (helps search)
+                              </label>
+                              <input
+                                type="text"
+                                value={form.topicName}
+                                onChange={(e) =>
+                                  setForm({ ...form, topicName: e.target.value })
+                                }
+                                placeholder="e.g. Structure of the Heart"
+                                className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px]"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block text-[12px] font-bold text-navy mb-1.5">
+                          Card Icon
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          {ICON_OPTIONS.map((emoji) => (
+                            <button
+                              key={emoji}
+                              type="button"
+                              onClick={() => setForm({ ...form, icon: emoji })}
+                              className={`w-10 h-10 rounded-lg border text-[20px] flex items-center justify-center cursor-pointer ${
+                                form.icon === emoji
+                                  ? "border-medblue bg-[#eaf5ff] ring-2 ring-medblue/30"
+                                  : "border-[#d5e3ef] bg-white hover:bg-medpale"
+                              }`}
+                            >
+                              {emoji}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[12px] font-bold text-navy mb-1">
+                          Short Description *
+                        </label>
+                        <textarea
+                          rows={2}
+                          required
+                          value={form.description}
+                          onChange={(e) =>
+                            setForm({ ...form, description: e.target.value })
+                          }
+                          placeholder="Updated handwritten INC syllabus notes with important diagrams and university exam questions..."
+                          className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                        />
+                      </div>
+
+                      {/* Step 3: What's Inside Builder */}
+                      <div className="p-4 sm:p-5 rounded-xl bg-medpale border border-[#d5e4f2] space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="text-[13px] font-bold text-navy flex items-center gap-1.5">
+                              <Layers className="w-4 h-4 text-medblue" />
+                              What&apos;s Inside ({currentTypeMeta.sectionHint})
+                            </div>
+                            <p className="text-[11px] text-medmuted">
+                              Students see this breakdown when clicking Details /
+                              What&apos;s Inside—and it makes every topic, unit,
+                              subject, and semester searchable!
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleAddSection}
+                            className="inline-flex items-center gap-1 bg-navy text-white text-[11px] font-bold px-3 py-2 rounded-lg cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            Add Section
+                          </button>
+                        </div>
+
+                        <div className="space-y-3">
+                          {form.sections.map((sec, idx) => (
+                            <div
+                              key={idx}
+                              className="bg-white border border-[#dce9f5] rounded-xl p-3.5 space-y-2.5 relative"
+                            >
+                              {form.sections.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveSection(idx)}
+                                  aria-label="Remove section"
+                                  className="absolute right-2.5 top-2.5 text-medmuted hover:text-[#a31d41] p-1 cursor-pointer"
+                                >
+                                  <X className="w-4 h-4" />
+                                </button>
+                              )}
+
+                              <div>
+                                <label className="block text-[11px] font-bold text-navy mb-1">
+                                  Section #{idx + 1} Heading (Semester / Subject /
+                                  Unit Name)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={sec.title}
+                                  onChange={(e) =>
+                                    handleSectionChange(
+                                      idx,
+                                      "title",
+                                      e.target.value
+                                    )
+                                  }
+                                  placeholder={currentTypeMeta.sectionPlaceholder}
+                                  className="w-full px-3 py-2 border border-[#d5e3ef] rounded-lg text-[13px] focus:outline-none focus:border-medblue"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-[11px] font-bold text-navy mb-1">
+                                  Items Inside (one Subject / Unit / Topic per
+                                  line)
+                                </label>
+                                <textarea
+                                  rows={3}
+                                  value={sec.itemsText}
+                                  onChange={(e) =>
+                                    handleSectionChange(
+                                      idx,
+                                      "itemsText",
+                                      e.target.value
+                                    )
+                                  }
+                                  placeholder={currentTypeMeta.itemsPlaceholder}
+                                  className="w-full px-3 py-2 border border-[#d5e3ef] rounded-lg text-[13px] focus:outline-none focus:border-medblue"
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[12px] font-bold text-navy mb-1">
+                          Card Highlights (optional — auto-fills from sections if
+                          left blank)
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={form.topicsText}
+                          onChange={(e) =>
+                            setForm({ ...form, topicsText: e.target.value })
+                          }
+                          placeholder={"Handwritten Diagrams\nUpdated INC Syllabus\nImportant Exam Questions"}
+                          className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[13px] focus:outline-none focus:border-medblue"
+                        />
+                      </div>
+
+                      {/* Step 4: File Uploads (.pdf or .zip) */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                        <div className="p-4 rounded-xl border-2 border-dashed border-[#b9d6ee] bg-[#f8fbff]">
+                          <label className="block text-[12px] font-bold text-navy mb-1">
+                            Full Paid Notes File (`.pdf` or `.zip`) {!editingId && "*"}
+                          </label>
+                          <p className="text-[11px] text-medmuted mb-2.5">
+                            Stored privately under{" "}
+                            <code>notes/{form.noteType}/</code>. Use{" "}
+                            <b>.zip</b> for multi-PDF unit/semester/course
+                            collections.
+                          </p>
+                          <input
+                            type="file"
+                            accept=".pdf,.zip,application/pdf,application/zip"
+                            onChange={(e) =>
+                              setPaidFile(e.target.files?.[0] || null)
+                            }
+                            className="block w-full text-[12px] text-navy file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-[12px] file:font-bold file:bg-navy file:text-white hover:file:bg-[#0d2846] cursor-pointer"
+                          />
+                          {paidFile ? (
+                            <div className="mt-2 text-[11px] font-bold text-medgreen">
+                              Selected: {paidFile.name} (
+                              {(paidFile.size / (1024 * 1024)).toFixed(2)} MB)
+                            </div>
+                          ) : form.b2FileKey ? (
+                            <div className="mt-2 text-[11px] text-medblue font-bold truncate">
+                              Current file: {form.b2FileKey}
+                            </div>
+                          ) : null}
+                        </div>
+
+                        <div className="p-4 rounded-xl border-2 border-dashed border-[#d8e6f3] bg-[#fbfdff]">
+                          <label className="block text-[12px] font-bold text-navy mb-1">
+                            Free 2-Page Sample PDF (Optional `.pdf`)
+                          </label>
+                          <p className="text-[11px] text-medmuted mb-2.5">
+                            Lets students preview 2 sample pages before buying.
+                          </p>
+                          <input
+                            type="file"
+                            accept=".pdf,application/pdf"
+                            onChange={(e) =>
+                              setSamplePdfFile(e.target.files?.[0] || null)
+                            }
+                            className="block w-full text-[12px] text-navy file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-[12px] file:font-bold file:bg-[#eaf4fb] file:text-navy hover:file:bg-[#d8ecfb] cursor-pointer"
+                          />
+                          {samplePdfFile ? (
+                            <div className="mt-2 text-[11px] font-bold text-medgreen">
+                              Selected sample: {samplePdfFile.name}
+                            </div>
+                          ) : form.sampleB2Key ? (
+                            <div className="mt-2 text-[11px] text-medblue font-bold truncate">
+                              Current sample: {form.sampleB2Key}
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      {uploadProgress && (
+                        <div className="p-3.5 rounded-xl bg-[#f4f9fe] border border-[#cde2f5]">
+                          <div className="flex justify-between items-center text-[12px] font-bold text-navy mb-1.5">
+                            <span>{uploadProgress.label}</span>
+                            <span className="text-medblue">
+                              {uploadProgress.percent}%
+                            </span>
+                          </div>
+                          <div className="w-full h-2.5 bg-[#dcebf7] rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-medgreen transition-all duration-150 rounded-full"
+                              style={{ width: `${uploadProgress.percent}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="pt-2 flex flex-wrap items-center gap-3">
+                        <button
+                          type="submit"
+                          disabled={saving}
+                          className="bg-medgreen hover:bg-[#126f40] text-white font-bold py-3.5 px-6 rounded-lg text-[14px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-70"
+                        >
+                          {saving ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              {saveStatus || "Saving..."}
+                            </>
+                          ) : editingId ? (
+                            <>
+                              <UploadCloud className="w-4 h-4" />
+                              Save Changes
+                            </>
+                          ) : (
+                            <>
+                              <PlusCircle className="w-4 h-4" />
+                              Upload &amp; Publish Note
+                            </>
+                          )}
+                        </button>
+
+                        {editingId && (
+                          <button
+                            type="button"
+                            onClick={resetForm}
+                            disabled={saving}
+                            className="bg-[#edf4fa] hover:bg-[#dceaf6] text-navy font-bold py-3.5 px-5 rounded-lg text-[13px] cursor-pointer"
+                          >
+                            Cancel Edit
+                          </button>
+                        )}
+                      </div>
+                    </form>
                   </div>
-                )}
-              </div>
-              </>
+
+                  {/* Existing Notes List */}
+                  <div className="bg-white border border-[#e0eaf2] rounded-[15px] p-6 md:p-8 shadow-[0_7px_22px_#173d5b0b]">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                      <div>
+                        <h2 className="text-[20px] font-bold text-navy">
+                          Your Listed Notes ({visibleAdminNotes.length})
+                        </h2>
+                        <p className="text-[12px] text-medmuted">
+                          Filter by note type to edit prices, contents, or hide
+                          notes.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setNotesTypeFilter("all")}
+                          className={`px-3 py-1.5 rounded-full text-[11px] font-bold border cursor-pointer ${
+                            notesTypeFilter === "all"
+                              ? "bg-navy text-white border-navy"
+                              : "bg-white text-navy border-[#d5e3ef]"
+                          }`}
+                        >
+                          All ({notes.length})
+                        </button>
+                        {NOTE_TYPES.map((t) => (
+                          <button
+                            key={t.value}
+                            type="button"
+                            onClick={() => setNotesTypeFilter(t.value)}
+                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold border cursor-pointer ${
+                              notesTypeFilter === t.value
+                                ? `${t.badgeBg} ${t.badgeText} ${t.badgeBorder}`
+                                : "bg-white text-navy border-[#d5e3ef]"
+                            }`}
+                          >
+                            {t.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {notesLoading ? (
+                      <div className="py-8 text-center text-medmuted text-[13px]">
+                        Loading notes...
+                      </div>
+                    ) : visibleAdminNotes.length === 0 ? (
+                      <div className="py-8 text-center text-medmuted text-[13px]">
+                        No notes found in this category yet.
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {visibleAdminNotes.map((note) => {
+                          const typeMeta = getNoteTypeMeta(note.noteType);
+                          return (
+                            <div
+                              key={note._id}
+                              className="border border-[#e2ecf5] rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#fcfdff]"
+                            >
+                              <div className="flex items-start gap-3">
+                                <div className="w-11 h-11 rounded-lg bg-[#eaf5ff] flex items-center justify-center text-[22px] shrink-0">
+                                  {note.icon || typeMeta.defaultIcon}
+                                </div>
+                                <div>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span
+                                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${typeMeta.badgeBg} ${typeMeta.badgeText} ${typeMeta.badgeBorder}`}
+                                    >
+                                      {typeMeta.shortLabel}
+                                    </span>
+                                    <h3 className="font-bold text-navy text-[15px]">
+                                      {note.title}
+                                    </h3>
+                                    <span
+                                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                        note.isActive
+                                          ? "bg-[#e5f7ee] text-medgreen"
+                                          : "bg-[#f1f5f9] text-medmuted"
+                                      }`}
+                                    >
+                                      {note.isActive ? "Live" : "Hidden"}
+                                    </span>
+                                  </div>
+                                  <div className="text-[12px] text-medmuted mt-0.5">
+                                    {note.subject} ·{" "}
+                                    {note.semesterName || note.semesterOrExam} ·{" "}
+                                    <b className="text-medgreen">
+                                      ₹{note.priceInr}
+                                    </b>{" "}
+                                    · {note.pageCount} pages
+                                  </div>
+                                  <div className="text-[11px] text-[#55708a] mt-1 inline-flex items-center gap-1">
+                                    {note.fileFormat === "zip" ? (
+                                      <FileArchive className="w-3 h-3" />
+                                    ) : (
+                                      <FileText className="w-3 h-3" />
+                                    )}
+                                    File: {note.b2FileKey}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleEditClick(note)}
+                                  className="inline-flex items-center gap-1 bg-[#eaf4fb] hover:bg-[#d8ecfb] text-navy font-bold text-[12px] px-3 py-2 rounded-lg cursor-pointer"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleActive(note)}
+                                  className="inline-flex items-center gap-1 bg-[#f4f7fa] hover:bg-[#e5edf5] text-navy font-bold text-[12px] px-3 py-2 rounded-lg cursor-pointer"
+                                >
+                                  {note.isActive ? (
+                                    <>
+                                      <EyeOff className="w-3.5 h-3.5" />
+                                      Hide
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Eye className="w-3.5 h-3.5" />
+                                      Show
+                                    </>
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDelete(note)}
+                                  className="inline-flex items-center gap-1 bg-[#fff1f4] hover:bg-[#ffe1e8] text-[#a31d41] font-bold text-[12px] px-3 py-2 rounded-lg cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </>
               )}
             </div>
           )}

@@ -3,24 +3,25 @@ import { Link } from "react-router-dom";
 import {
   CheckCircle2,
   Eye,
+  FileArchive,
   FileText,
   HelpCircle,
+  Layers,
   Search,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
 } from "lucide-react";
 import CheckoutModal from "../components/CheckoutModal";
+import NoteDetailsModal from "../components/NoteDetailsModal";
+import {
+  COURSE_OPTIONS,
+  NOTE_TYPES,
+  SEMESTER_OPTIONS,
+  SUBJECT_OPTIONS,
+  getNoteTypeMeta,
+} from "../utils/noteTypes";
 
-const SUBJECT_PILLS = [
-  "All",
-  "Anatomy & Physiology",
-  "Medical-Surgical Nursing",
-  "Pharmacology",
-  "OBG",
-  "Pediatrics",
-  "Community Health",
-];
+const SUBJECT_PILLS = ["All", ...SUBJECT_OPTIONS.slice(0, 8)];
 
 const COURSES = [
   "GNM / ANM",
@@ -80,12 +81,31 @@ const FAQS = [
 
 export default function HomePage() {
   const [notes, setNotes] = useState([]);
+  const [selectedNoteType, setSelectedNoteType] = useState("all");
+  const [selectedCourse, setSelectedCourse] = useState("All");
+  const [selectedSemester, setSelectedSemester] = useState("All");
   const [selectedSubject, setSelectedSubject] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
   const [selectedNote, setSelectedNote] = useState(null);
+  const [detailsNote, setDetailsNote] = useState(null);
   const [youtubeVideos, setYoutubeVideos] = useState([]);
+
+  const hasActiveFilter =
+    selectedNoteType !== "all" ||
+    selectedCourse !== "All" ||
+    selectedSemester !== "All" ||
+    selectedSubject !== "All" ||
+    Boolean(searchQuery.trim());
+
+  function resetAllFilters() {
+    setSelectedNoteType("all");
+    setSelectedCourse("All");
+    setSelectedSemester("All");
+    setSelectedSubject("All");
+    setSearchQuery("");
+  }
 
   useEffect(() => {
     fetch("/api/youtube")
@@ -103,6 +123,9 @@ export default function HomePage() {
       setFetchError("");
       try {
         const params = new URLSearchParams();
+        if (selectedNoteType !== "all") params.set("noteType", selectedNoteType);
+        if (selectedCourse !== "All") params.set("course", selectedCourse);
+        if (selectedSemester !== "All") params.set("semester", selectedSemester);
         if (selectedSubject !== "All") params.set("subject", selectedSubject);
         if (searchQuery.trim()) params.set("search", searchQuery.trim());
 
@@ -129,7 +152,13 @@ export default function HomePage() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [selectedSubject, searchQuery]);
+  }, [
+    selectedNoteType,
+    selectedCourse,
+    selectedSemester,
+    selectedSubject,
+    searchQuery,
+  ]);
 
   return (
     <>
@@ -382,43 +411,139 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* Search Bar & Subject Filter Pills */}
-          <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4 mb-5">
-            <div className="relative w-full md:w-[390px]">
-              <Search className="w-4 h-4 text-medmuted absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search notes, e.g. Anatomy, Pharmacology, NORCET..."
-                className="w-full pl-10 pr-4 py-3 border border-[#d5e3ef] bg-white rounded-lg text-[14px] focus:outline-none focus:border-medblue"
-              />
-            </div>
-            <div className="text-[12px] font-bold text-medmuted">
-              {loading
-                ? "Loading nursing notes..."
-                : `${notes.length} ${notes.length === 1 ? "note" : "notes"} available`}
-            </div>
-          </div>
+          {/* Color-Coded Note Type & Pricing Quick Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-6">
+            <button
+              type="button"
+              onClick={() => setSelectedNoteType("all")}
+              className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                selectedNoteType === "all"
+                  ? "bg-navy text-white border-navy shadow-md"
+                  : "bg-white text-navy border-[#d5e3ef] hover:border-medblue"
+              }`}
+            >
+              <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">
+                Browse All
+              </div>
+              <div className="text-[14px] font-bold mt-0.5">All Notes</div>
+              <div className="text-[11px] opacity-80 mt-0.5">Full Catalog</div>
+            </button>
 
-          <div className="flex flex-wrap gap-2 mb-7">
-            {SUBJECT_PILLS.map((subject) => {
-              const active = selectedSubject === subject;
+            {NOTE_TYPES.map((t) => {
+              const active = selectedNoteType === t.value;
               return (
                 <button
-                  key={subject}
+                  key={t.value}
                   type="button"
-                  onClick={() => setSelectedSubject(subject)}
-                  className={`px-3.5 py-2 rounded-full text-[12px] font-bold border transition-colors cursor-pointer ${
+                  onClick={() =>
+                    setSelectedNoteType(active ? "all" : t.value)
+                  }
+                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden ${
                     active
-                      ? "bg-navy text-white border-navy"
-                      : "bg-white text-navy border-[#d5e3ef] hover:border-medblue hover:bg-[#eaf5ff]"
+                      ? `${t.badgeBg} ${t.badgeText} ${t.badgeBorder} ring-2 ${t.cardRing} shadow-sm`
+                      : "bg-white text-navy border-[#d5e3ef] hover:border-medblue"
                   }`}
                 >
-                  {subject}
+                  <div
+                    className={`absolute top-0 left-0 right-0 h-1 ${t.accentBar}`}
+                  />
+                  <div className="text-[10px] font-bold uppercase tracking-wider opacity-80 mt-0.5">
+                    {t.defaultIcon} {t.shortLabel}
+                  </div>
+                  <div className="text-[13px] font-bold mt-0.5 leading-tight">
+                    {t.label}
+                  </div>
+                  <div className="text-[12px] font-bold text-medgreen mt-1">
+                    {t.value === "course"
+                      ? "Full Bundle"
+                      : `From ₹${t.defaultPrice}`}
+                  </div>
                 </button>
               );
             })}
+          </div>
+
+          {/* Search Bar & Course / Semester Dropdowns */}
+          <div className="bg-white border border-[#dce9f5] rounded-xl p-3.5 sm:p-4 mb-5 shadow-[0_4px_14px_#173d5b08]">
+            <div className="grid grid-cols-1 md:grid-cols-[1.4fr_.8fr_.8fr] gap-3">
+              <div className="relative">
+                <Search className="w-4 h-4 text-medmuted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search topic, unit, subject or semester (e.g. anatomy semester 1)..."
+                  className="w-full pl-10 pr-4 py-2.5 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[13px] focus:outline-none focus:border-medblue"
+                />
+              </div>
+
+              <select
+                value={selectedCourse}
+                onChange={(e) => setSelectedCourse(e.target.value)}
+                aria-label="Filter by course"
+                className="w-full px-3 py-2.5 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[13px] font-bold text-navy focus:outline-none focus:border-medblue"
+              >
+                <option value="All">All Courses (B.Sc / GNM / NORCET)</option>
+                {COURSE_OPTIONS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={selectedSemester}
+                onChange={(e) => setSelectedSemester(e.target.value)}
+                aria-label="Filter by semester"
+                className="w-full px-3 py-2.5 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[13px] font-bold text-navy focus:outline-none focus:border-medblue"
+              >
+                <option value="All">All Semesters / Years</option>
+                {SEMESTER_OPTIONS.map((sem) => (
+                  <option key={sem} value={sem}>
+                    {sem}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 mt-3 pt-3 border-t border-[#edf4fa]">
+              <div className="flex flex-wrap gap-1.5">
+                {SUBJECT_PILLS.map((subject) => {
+                  const active = selectedSubject === subject;
+                  return (
+                    <button
+                      key={subject}
+                      type="button"
+                      onClick={() => setSelectedSubject(subject)}
+                      className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${
+                        active
+                          ? "bg-navy text-white border-navy"
+                          : "bg-white text-navy border-[#d5e3ef] hover:border-medblue hover:bg-[#eaf5ff]"
+                      }`}
+                    >
+                      {subject}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-3 text-[12px] font-bold text-medmuted ml-auto">
+                <span>
+                  {loading
+                    ? "Loading..."
+                    : `${notes.length} ${notes.length === 1 ? "note" : "notes"} found`}
+                </span>
+                {hasActiveFilter && (
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="text-medpink hover:underline cursor-pointer"
+                  >
+                    Clear Filters
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Note Cards Grid */}
@@ -438,14 +563,14 @@ export default function HomePage() {
             </div>
           ) : notes.length === 0 ? (
             <div className="bg-white border border-[#e0eaf2] rounded-[13px] p-10 text-center">
-              {selectedSubject === "All" && !searchQuery.trim() ? (
+              {!hasActiveFilter ? (
                 <>
                   <p className="text-navy font-bold text-[16px] mb-1">
                     Nursing PDF notes are being added shortly.
                   </p>
                   <p className="text-medmuted text-[13px]">
-                    Please check back soon or visit our YouTube channel for free
-                    nursing lectures.
+                    Please check back soon or watch our latest YouTube lectures
+                    above.
                   </p>
                 </>
               ) : (
@@ -454,32 +579,36 @@ export default function HomePage() {
                     No nursing notes matched your filter.
                   </p>
                   <p className="text-medmuted text-[13px] mb-4">
-                    Try clearing your search or choosing &ldquo;All&rdquo;
-                    subjects.
+                    Try clearing your search or selecting &ldquo;All Notes&rdquo;.
                   </p>
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedSubject("All");
-                      setSearchQuery("");
-                    }}
+                    onClick={resetAllFilters}
                     className="bg-navy text-white font-bold text-[12px] px-4 py-2.5 rounded-lg cursor-pointer"
                   >
-                    Reset Filters
+                    Reset All Filters
                   </button>
                 </>
               )}
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {notes.map((note) => (
+              {notes.map((note) => {
+                const typeMeta = getNoteTypeMeta(note.noteType);
+                const sectionCount = Array.isArray(note.contentsBreakdown)
+                  ? note.contentsBreakdown.length
+                  : 0;
+                return (
                 <article
                   key={note._id || note.slug}
                   className="bg-white border border-[#e0eaf2] rounded-[13px] overflow-hidden shadow-[0_7px_22px_#173d5b0b] flex flex-col hover:shadow-[0_12px_28px_#173d5b18] transition-shadow"
                 >
+                  {/* Color Mark Strip by Note Type */}
+                  <div className={`h-1.5 w-full ${typeMeta.accentBar}`} />
+
                   {/* Card Cover Preview Header */}
                   <div
-                    className="h-[132px] relative flex items-center justify-center overflow-hidden"
+                    className="h-[126px] relative flex items-center justify-center overflow-hidden"
                     style={{
                       background:
                         "radial-gradient(circle, #ffffff 0%, #e4f4ff 78%)",
@@ -492,19 +621,24 @@ export default function HomePage() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <span className="text-[52px] select-none">
-                        {note.icon || "📘"}
+                      <span className="text-[48px] select-none">
+                        {note.icon || typeMeta.defaultIcon}
                       </span>
                     )}
 
-                    <span className="absolute top-2.5 left-2.5 bg-white/95 text-navy border border-[#d6e7f5] px-2.5 py-1 rounded-full text-[9px] font-bold tracking-wider uppercase inline-flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 text-medpink" />
-                      PDF Preview
+                    <span
+                      className={`absolute top-2.5 left-2.5 border px-2.5 py-1 rounded-full text-[9px] font-bold tracking-wider uppercase ${typeMeta.badgeBg} ${typeMeta.badgeText} ${typeMeta.badgeBorder}`}
+                    >
+                      {typeMeta.shortLabel}
                     </span>
 
                     <span className="absolute top-2.5 right-2.5 bg-[#eaf5ff] text-medblue px-2.5 py-1 rounded-full text-[10px] font-bold inline-flex items-center gap-1">
-                      <FileText className="w-3 h-3" />
-                      {note.pageCount} Pages
+                      {note.fileFormat === "zip" ? (
+                        <FileArchive className="w-3 h-3" />
+                      ) : (
+                        <FileText className="w-3 h-3" />
+                      )}
+                      {note.pageCount}p · {note.fileFormat === "zip" ? "ZIP" : "PDF"}
                     </span>
                   </div>
 
@@ -515,7 +649,7 @@ export default function HomePage() {
                         {note.subject}
                       </span>
                       <span className="bg-[#fff5f8] text-medpink border border-[#fbd9e5] px-2 py-0.5 rounded text-[10px] font-bold">
-                        {note.semesterOrExam}
+                        {note.semesterName || note.semesterOrExam}
                       </span>
                     </div>
 
@@ -529,7 +663,7 @@ export default function HomePage() {
                     {Array.isArray(note.topicsCovered) &&
                       note.topicsCovered.length > 0 && (
                         <ul className="space-y-1 mb-4 text-[11px] text-[#355370]">
-                          {note.topicsCovered.slice(0, 4).map((topic, idx) => (
+                          {note.topicsCovered.slice(0, 3).map((topic, idx) => (
                             <li key={idx} className="flex items-start gap-1.5">
                               <CheckCircle2 className="w-3.5 h-3.5 text-medgreen shrink-0 mt-0.5" />
                               <span>{topic}</span>
@@ -538,14 +672,20 @@ export default function HomePage() {
                         </ul>
                       )}
 
-                    <div className="mt-auto pt-3 border-t border-[#edf4fa]">
-                      <div className="flex items-center justify-between mb-3">
+                    <div className="mt-auto pt-3 border-t border-[#edf4fa] space-y-2">
+                      <div className="flex items-center justify-between">
                         <span className="text-[20px] font-bold text-medgreen">
                           ₹{note.priceInr}
                         </span>
-                        <span className="bg-[#eaf5ff] text-medblue px-2.5 py-1 rounded-full text-[9px] font-bold tracking-wide uppercase">
-                          Instant PDF
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setDetailsNote(note)}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-medblue hover:underline cursor-pointer"
+                        >
+                          <Layers className="w-3.5 h-3.5" />
+                          What&apos;s Inside
+                          {sectionCount > 0 ? ` (${sectionCount})` : ""}
+                        </button>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
@@ -560,9 +700,14 @@ export default function HomePage() {
                             Free Sample
                           </a>
                         ) : (
-                          <span className="inline-flex items-center justify-center border border-[#e6eef5] bg-[#f8fafc] text-medmuted font-bold text-[11px] py-2.5 px-2 rounded-lg">
-                            No Sample
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setDetailsNote(note)}
+                            className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2.5 px-2 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Layers className="w-3.5 h-3.5 text-medblue" />
+                            Details
+                          </button>
                         )}
 
                         <button
@@ -571,13 +716,14 @@ export default function HomePage() {
                           className="inline-flex items-center justify-center gap-1 bg-navy hover:bg-[#0c2743] text-white font-bold text-[11px] py-2.5 px-2 rounded-lg transition-colors cursor-pointer"
                         >
                           <ShoppingBag className="w-3.5 h-3.5 text-medgold" />
-                          Buy PDF — ₹{note.priceInr}
+                          Buy — ₹{note.priceInr}
                         </button>
                       </div>
                     </div>
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -769,6 +915,13 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* NOTE DETAILS MODAL ("What's Inside") */}
+      <NoteDetailsModal
+        note={detailsNote}
+        onClose={() => setDetailsNote(null)}
+        onBuy={(noteToBuy) => setSelectedNote(noteToBuy)}
+      />
 
       {/* GUEST CHECKOUT MODAL */}
       <CheckoutModal

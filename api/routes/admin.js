@@ -9,6 +9,8 @@ const { createRateLimiter } = require("../middleware/rateLimit");
 const router = express.Router();
 const adminLimiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 
+const VALID_NOTE_TYPES = new Set(["topic", "unit", "subject", "semester", "course"]);
+
 function isValidAdminKey(providedKey) {
   const expectedKey = process.env.ADMIN_SECRET_KEY;
   if (!expectedKey || typeof providedKey !== "string") {
@@ -54,6 +56,34 @@ function normalizeTopics(topicsCovered) {
   return [];
 }
 
+function normalizeContentsBreakdown(rawSections) {
+  if (!Array.isArray(rawSections)) return [];
+  return rawSections
+    .map((sec) => {
+      const title = String(sec?.title || "").trim();
+      const items = Array.isArray(sec?.items)
+        ? sec.items.map((item) => String(item).trim()).filter(Boolean)
+        : typeof sec?.items === "string"
+          ? sec.items
+              .split(/\r?\n/)
+              .map((item) => item.trim())
+              .filter(Boolean)
+          : [];
+      return { title, items };
+    })
+    .filter((sec) => sec.title || sec.items.length > 0);
+}
+
+function buildSemesterOrExamLabel({ semesterOrExam, courseName, semesterName }) {
+  if (semesterOrExam && String(semesterOrExam).trim()) {
+    return String(semesterOrExam).trim();
+  }
+  const parts = [courseName, semesterName]
+    .map((v) => String(v || "").trim())
+    .filter(Boolean);
+  return parts.join(" · ") || "B.Sc. Nursing / GNM";
+}
+
 router.use(adminLimiter, requireAdmin);
 
 /**
@@ -74,26 +104,60 @@ router.get("/notes", async (_req, res, next) => {
 
 /**
  * POST /api/admin/upload-url
- * Generate a 15-minute presigned PUT URL for uploading a PDF directly from browser to Backblaze B2.
+ * Generate a 15-minute presigned PUT URL for uploading a PDF or ZIP directly
+ * from browser to Backblaze B2 under organized type folders (notes/<type>/ or samples/<type>/).
  */
 router.post("/upload-url", async (req, res, next) => {
   try {
-    const { filename, folder = "notes", contentType = "application/pdf" } = req.body || {};
+    const {
+      filename,
+      folder = "notes",
+      noteType = "subject",
+      contentType = "application/pdf",
+    } = req.body || {};
 
     if (!filename || typeof filename !== "string") {
       return res.status(400).json({ error: "Filename is required." });
     }
-    if (contentType !== "application/pdf") {
-      return res.status(400).json({ error: "Only PDF files (application/pdf) are allowed." });
+
+    const cleanType = VALID_NOTE_TYPES.has(String(noteType).toLowerCase())
+      ? String(noteType).toLowerCase()
+      : "subject";
+
+    const isSample = folder === "samples";
+    const lowerFilename = filename.toLowerCase();
+    const isZip =
+      !isSample &&
+      (lowerFilename.endsWith(".zip") ||
+        contentType === "application/zip" ||
+        contentType === "application/x-zip-compressed");
+
+    const isPdf =
+      lowerFilename.endsWith(".pdf") || contentType === "application/pdf";
+
+    if (!isPdf && !isZip) {
+      return res.status(400).json({
+        error: isSample
+          ? "Free sample files must be PDF (.pdf)."
+          : "Only PDF (.pdf) or ZIP (.zip) files are allowed.",
+      });
     }
 
-    const safeFolder = folder === "samples" ? "samples" : "notes";
-    const baseName = slugify(filename.replace(/\.pdf$/i, "")) || "nursing-note";
+    const ext = isZip ? "zip" : "pdf";
+    const finalContentType = isZip ? "application/zip" : "application/pdf";
+    const baseName =
+      slugify(filename.replace(/\.(pdf|zip)$/i, "")) || "nursing-note";
     const stamp = Date.now();
-    const fileKey = `${safeFolder}/${stamp}-${baseName}.pdf`;
+    const prefix = isSample ? `samples/${cleanType}` : `notes/${cleanType}`;
+    const fileKey = `${prefix}/${stamp}-${baseName}.${ext}`;
 
-    const uploadUrl = await createPresignedUploadUrl(fileKey, "application/pdf");
-    return res.json({ uploadUrl, fileKey });
+    const uploadUrl = await createPresignedUploadUrl(fileKey, finalContentType);
+    return res.json({
+      uploadUrl,
+      fileKey,
+      contentType: finalContentType,
+      fileFormat: ext,
+    });
   } catch (err) {
     next(err);
   }
@@ -108,12 +172,19 @@ router.post("/notes", async (req, res, next) => {
     const {
       title,
       slug,
+      noteType = "subject",
+      courseName = "B.Sc. Nursing",
+      semesterName = "",
       subject,
+      unitName = "",
+      topicName = "",
       semesterOrExam,
       description,
       topicsCovered,
+      contentsBreakdown,
       pageCount,
       priceInr,
+      fileFormat,
       coverImageUrl,
       samplePdfUrl,
       sampleB2Key,
@@ -122,17 +193,29 @@ router.post("/notes", async (req, res, next) => {
       isActive,
     } = req.body || {};
 
-    if (!title || !subject || !semesterOrExam || !description || !pageCount || !priceInr || !b2FileKey) {
+    const cleanType = String(noteType || "subject").trim().toLowerCase();
+    if (!VALID_NOTE_TYPES.has(cleanType)) {
+      return res.status(400).json({ error: "Invalid noteType selected." });
+    }
+
+    if (!title || !subject || !description || !pageCount || !priceInr || !b2FileKey) {
       return res.status(400).json({
         error:
-          "Missing required fields: title, subject, semesterOrExam, description, pageCount, priceInr, and paid PDF file are required.",
+          "Missing required fields: title, subject, description, pageCount, priceInr, and paid PDF/ZIP file are required.",
       });
     }
 
     const parsedPages = Number(pageCount);
     const parsedPrice = Number(priceInr);
-    if (!Number.isFinite(parsedPages) || parsedPages < 1 || !Number.isFinite(parsedPrice) || parsedPrice < 1) {
-      return res.status(400).json({ error: "Page count and price in INR must be positive numbers." });
+    if (
+      !Number.isFinite(parsedPages) ||
+      parsedPages < 1 ||
+      !Number.isFinite(parsedPrice) ||
+      parsedPrice < 1
+    ) {
+      return res.status(400).json({
+        error: "Page count and price in INR must be positive numbers.",
+      });
     }
 
     let finalSlug = slug ? slugify(slug) : slugify(title);
@@ -145,6 +228,12 @@ router.post("/notes", async (req, res, next) => {
       finalSlug = `${finalSlug}-${Date.now().toString().slice(-4)}`;
     }
 
+    const cleanB2Key = String(b2FileKey).trim();
+    const resolvedFormat =
+      fileFormat === "zip" || cleanB2Key.toLowerCase().endsWith(".zip")
+        ? "zip"
+        : "pdf";
+
     const cleanSampleB2Key = sampleB2Key ? String(sampleB2Key).trim() : "";
     const resolvedSampleUrl = cleanSampleB2Key
       ? `/api/notes/${finalSlug}/sample`
@@ -152,20 +241,40 @@ router.post("/notes", async (req, res, next) => {
         ? String(samplePdfUrl).trim()
         : "";
 
+    const normalizedBreakdown = normalizeContentsBreakdown(contentsBreakdown);
+    const normalizedTopics = normalizeTopics(topicsCovered);
+    const autoTopics =
+      normalizedTopics.length > 0
+        ? normalizedTopics
+        : normalizedBreakdown
+            .flatMap((sec) => (sec.title ? [sec.title] : sec.items))
+            .slice(0, 4);
+
     const created = await Note.create({
       title: String(title).trim(),
       slug: finalSlug,
+      noteType: cleanType,
+      courseName: String(courseName || "B.Sc. Nursing").trim(),
+      semesterName: String(semesterName || "").trim(),
       subject: String(subject).trim(),
-      semesterOrExam: String(semesterOrExam).trim(),
+      unitName: String(unitName || "").trim(),
+      topicName: String(topicName || "").trim(),
+      semesterOrExam: buildSemesterOrExamLabel({
+        semesterOrExam,
+        courseName,
+        semesterName,
+      }),
       description: String(description).trim(),
-      topicsCovered: normalizeTopics(topicsCovered),
+      topicsCovered: autoTopics,
+      contentsBreakdown: normalizedBreakdown,
       pageCount: parsedPages,
       priceInr: parsedPrice,
+      fileFormat: resolvedFormat,
       coverImageUrl: coverImageUrl ? String(coverImageUrl).trim() : "",
       samplePdfUrl: resolvedSampleUrl,
       sampleB2Key: cleanSampleB2Key,
       icon: icon ? String(icon).trim() : "📘",
-      b2FileKey: String(b2FileKey).trim(),
+      b2FileKey: cleanB2Key,
       isActive: typeof isActive === "boolean" ? isActive : true,
     });
 
@@ -194,10 +303,34 @@ router.patch("/notes/:id", async (req, res, next) => {
 
     const body = req.body || {};
     if (body.title !== undefined) existing.title = String(body.title).trim();
+    if (body.noteType !== undefined) {
+      const cleanType = String(body.noteType).trim().toLowerCase();
+      if (!VALID_NOTE_TYPES.has(cleanType)) {
+        return res.status(400).json({ error: "Invalid noteType selected." });
+      }
+      existing.noteType = cleanType;
+    }
+    if (body.courseName !== undefined) existing.courseName = String(body.courseName).trim();
+    if (body.semesterName !== undefined) existing.semesterName = String(body.semesterName).trim();
     if (body.subject !== undefined) existing.subject = String(body.subject).trim();
-    if (body.semesterOrExam !== undefined) existing.semesterOrExam = String(body.semesterOrExam).trim();
+    if (body.unitName !== undefined) existing.unitName = String(body.unitName).trim();
+    if (body.topicName !== undefined) existing.topicName = String(body.topicName).trim();
+    if (
+      body.semesterOrExam !== undefined ||
+      body.courseName !== undefined ||
+      body.semesterName !== undefined
+    ) {
+      existing.semesterOrExam = buildSemesterOrExamLabel({
+        semesterOrExam: body.semesterOrExam,
+        courseName: existing.courseName,
+        semesterName: existing.semesterName,
+      });
+    }
     if (body.description !== undefined) existing.description = String(body.description).trim();
     if (body.topicsCovered !== undefined) existing.topicsCovered = normalizeTopics(body.topicsCovered);
+    if (body.contentsBreakdown !== undefined) {
+      existing.contentsBreakdown = normalizeContentsBreakdown(body.contentsBreakdown);
+    }
     if (body.pageCount !== undefined) {
       const p = Number(body.pageCount);
       if (!Number.isFinite(p) || p < 1) {
@@ -216,6 +349,12 @@ router.patch("/notes/:id", async (req, res, next) => {
     if (body.coverImageUrl !== undefined) existing.coverImageUrl = String(body.coverImageUrl).trim();
     if (body.b2FileKey !== undefined && String(body.b2FileKey).trim()) {
       existing.b2FileKey = String(body.b2FileKey).trim();
+      existing.fileFormat = existing.b2FileKey.toLowerCase().endsWith(".zip")
+        ? "zip"
+        : "pdf";
+    }
+    if (body.fileFormat === "pdf" || body.fileFormat === "zip") {
+      existing.fileFormat = body.fileFormat;
     }
     if (body.sampleB2Key !== undefined) {
       existing.sampleB2Key = String(body.sampleB2Key).trim();
@@ -267,7 +406,7 @@ router.get("/orders", async (req, res, next) => {
     const filter = statusParam === "ALL" ? {} : { status: "PAID" };
 
     const orders = await Order.find(filter)
-      .populate("noteId", "title subject semesterOrExam")
+      .populate("noteId", "title subject semesterOrExam noteType")
       .sort({ createdAt: -1 })
       .limit(250)
       .lean();
@@ -298,6 +437,7 @@ router.get("/orders", async (req, res, next) => {
       createdAt: o.createdAt,
       noteTitle: o.noteId?.title || "Deleted / Archived Note",
       noteSubject: o.noteId?.subject || "",
+      noteType: o.noteId?.noteType || "",
     }));
 
     return res.json({

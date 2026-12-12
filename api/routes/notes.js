@@ -4,38 +4,83 @@ const { createPresignedSampleViewUrl } = require("../config/b2");
 
 const router = express.Router();
 
+const VALID_NOTE_TYPES = new Set(["topic", "unit", "subject", "semester", "course"]);
+
 function escapeRegex(input) {
   return String(input).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /**
  * GET /api/notes
- * List active nursing notes with optional ?subject= and ?search= query filters.
+ * List active nursing notes with filters:
+ * ?noteType=, ?course=, ?semester=, ?subject=, and multi-word ?search=
  * Strictly excludes private Backblaze B2 object keys.
  */
 router.get("/", async (req, res, next) => {
   try {
-    const { subject, search } = req.query;
-    const filter = { isActive: true };
+    const { noteType, course, semester, subject, search } = req.query;
+    const andClauses = [{ isActive: true }];
+
+    if (noteType && typeof noteType === "string") {
+      const cleanType = noteType.trim().toLowerCase();
+      if (VALID_NOTE_TYPES.has(cleanType)) {
+        andClauses.push({ noteType: cleanType });
+      }
+    }
+
+    if (course && typeof course === "string" && course.trim() && course.trim().toLowerCase() !== "all") {
+      const courseRegex = new RegExp(escapeRegex(course.trim()), "i");
+      andClauses.push({
+        $or: [{ courseName: courseRegex }, { semesterOrExam: courseRegex }],
+      });
+    }
+
+    if (semester && typeof semester === "string" && semester.trim() && semester.trim().toLowerCase() !== "all") {
+      const semRegex = new RegExp(escapeRegex(semester.trim()), "i");
+      andClauses.push({
+        $or: [{ semesterName: semRegex }, { semesterOrExam: semRegex }],
+      });
+    }
 
     if (subject && typeof subject === "string" && subject.trim() && subject.trim().toLowerCase() !== "all") {
-      filter.subject = new RegExp(`^${escapeRegex(subject.trim())}$`, "i");
+      andClauses.push({
+        subject: new RegExp(`^${escapeRegex(subject.trim())}$`, "i"),
+      });
     }
 
     if (search && typeof search === "string" && search.trim()) {
-      const regex = new RegExp(escapeRegex(search.trim()), "i");
-      filter.$or = [
-        { title: regex },
-        { subject: regex },
-        { semesterOrExam: regex },
-        { description: regex },
-        { topicsCovered: regex },
-      ];
+      const tokens = search
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 8);
+
+      for (const token of tokens) {
+        const tokenRegex = new RegExp(escapeRegex(token), "i");
+        andClauses.push({
+          $or: [
+            { title: tokenRegex },
+            { noteType: tokenRegex },
+            { courseName: tokenRegex },
+            { semesterName: tokenRegex },
+            { semesterOrExam: tokenRegex },
+            { subject: tokenRegex },
+            { unitName: tokenRegex },
+            { topicName: tokenRegex },
+            { description: tokenRegex },
+            { topicsCovered: tokenRegex },
+            { "contentsBreakdown.title": tokenRegex },
+            { "contentsBreakdown.items": tokenRegex },
+          ],
+        });
+      }
     }
+
+    const filter = andClauses.length === 1 ? andClauses[0] : { $and: andClauses };
 
     const notes = await Note.find(filter)
       .select("-b2FileKey -sampleB2Key -__v")
-      .sort({ createdAt: 1 })
+      .sort({ createdAt: -1 })
       .lean();
 
     res.json({ notes });
