@@ -77,6 +77,7 @@ export default function HomePage() {
   const [availableCourses, setAvailableCourses] = useState([]);
   const [availableSemesters, setAvailableSemesters] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [fetchError, setFetchError] = useState("");
   const [selectedNote, setSelectedNote] = useState(null);
   const [detailsNote, setDetailsNote] = useState(null);
@@ -93,25 +94,28 @@ export default function HomePage() {
     setSearchInput(searchQuery);
   }, [searchQuery]);
 
-  function updateFilterParams(updates) {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      for (const [key, val] of Object.entries(updates)) {
-        const str = String(val || "").trim();
-        if (!str || str === "all" || str === "All") {
-          next.delete(key);
-        } else {
-          next.set(key, str);
+  function updateFilterParams(updates, { replace = false } = {}) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, val] of Object.entries(updates)) {
+          const str = String(val || "").trim();
+          if (!str || str === "all" || str === "All") {
+            next.delete(key);
+          } else {
+            next.set(key, str);
+          }
         }
-      }
-      return next;
-    });
+        return next;
+      },
+      { preventScrollReset: true, replace }
+    );
   }
 
   useEffect(() => {
     if (searchInput === searchQuery) return;
     const timer = setTimeout(() => {
-      updateFilterParams({ q: searchInput });
+      updateFilterParams({ q: searchInput }, { replace: true });
     }, 220);
     return () => clearTimeout(timer);
   }, [searchInput, searchQuery]);
@@ -125,7 +129,7 @@ export default function HomePage() {
 
   function resetAllFilters() {
     setSearchInput("");
-    setSearchParams(new URLSearchParams());
+    setSearchParams(new URLSearchParams(), { preventScrollReset: true });
   }
 
   function scrollToNotesResults() {
@@ -200,6 +204,7 @@ export default function HomePage() {
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
+          setHasLoadedOnce(true);
         }
       }
     }
@@ -660,14 +665,14 @@ export default function HomePage() {
           </div>
 
           {/* Note Cards Grid */}
-          {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {loading && (!hasLoadedOnce || notes.length === 0) ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
               {[1, 2, 3, 4].map((skeleton) => (
                 <div
                   key={skeleton}
-                  className="bg-white border border-[#e0eaf2] rounded-[13px] h-[360px] animate-pulse p-4"
+                  className="bg-white border border-[#e0eaf2] rounded-[13px] h-[210px] animate-pulse p-3.5"
                 >
-                  <div className="h-[110px] bg-[#eaf4fc] rounded-lg mb-4" />
+                  <div className="h-[34px] bg-[#eaf4fc] rounded-lg mb-3" />
                   <div className="h-4 bg-[#eaf4fc] rounded w-3/4 mb-2" />
                   <div className="h-3 bg-[#f1f6fb] rounded w-full mb-2" />
                   <div className="h-3 bg-[#f1f6fb] rounded w-5/6" />
@@ -705,7 +710,11 @@ export default function HomePage() {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+            <div
+              className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 transition-opacity ${
+                loading ? "opacity-60 pointer-events-none" : "opacity-100"
+              }`}
+            >
               {notes.map((note) => {
                 const typeMeta = getNoteTypeMeta(note.noteType);
                 const hasSafeSample = isSafeHttpUrl(note.samplePdfUrl);

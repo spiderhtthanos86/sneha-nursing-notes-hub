@@ -1,4 +1,4 @@
-import { Component, useEffect } from "react";
+import { Component, useEffect, useRef } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
@@ -51,11 +51,17 @@ class ErrorBoundary extends Component {
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
+  const prevPathnameRef = useRef(pathname);
+
   useEffect(() => {
-    if (!hash) {
-      window.scrollTo({ top: 0, behavior: "auto" });
+    if (prevPathnameRef.current !== pathname) {
+      prevPathnameRef.current = pathname;
+      if (!hash) {
+        window.scrollTo({ top: 0, behavior: "auto" });
+      }
     }
   }, [pathname, hash]);
+
   return null;
 }
 
