@@ -413,22 +413,26 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* Color-Coded Note Type & Pricing Quick Cards (swipeable on Android) */}
-          <div className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-2.5 pb-2 mb-5 -mx-1 px-1 sm:grid sm:grid-cols-3 lg:grid-cols-6 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:mb-6">
+          {/* Color-Coded Note Type & Pricing Quick Cards (fits 100% inside screen) */}
+          <div className="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5 mb-4 sm:mb-6">
             <button
               type="button"
               onClick={() => setSelectedNoteType("all")}
-              className={`min-w-[134px] shrink-0 snap-start p-3 rounded-xl border text-left transition-all cursor-pointer ${
+              className={`p-2 sm:p-3 rounded-xl border text-left transition-all cursor-pointer ${
                 selectedNoteType === "all"
                   ? "bg-navy text-white border-navy shadow-md"
                   : "bg-white text-navy border-[#d5e3ef] hover:border-medblue"
               }`}
             >
-              <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">
+              <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider opacity-80 truncate">
                 Browse All
               </div>
-              <div className="text-[14px] font-bold mt-0.5">All Notes</div>
-              <div className="text-[11px] opacity-80 mt-0.5">Full Catalog</div>
+              <div className="text-[12px] sm:text-[14px] font-bold mt-0.5 truncate">
+                All Notes
+              </div>
+              <div className="text-[10px] sm:text-[11px] opacity-80 mt-0.5 truncate">
+                Full Catalog
+              </div>
             </button>
 
             {NOTE_TYPES.map((t) => {
@@ -440,7 +444,7 @@ export default function HomePage() {
                   onClick={() =>
                     setSelectedNoteType(active ? "all" : t.value)
                   }
-                  className={`min-w-[144px] shrink-0 snap-start p-3 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden ${
+                  className={`p-2 sm:p-3 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden ${
                     active
                       ? `${t.badgeBg} ${t.badgeText} ${t.badgeBorder} ring-2 ${t.cardRing} shadow-sm`
                       : "bg-white text-navy border-[#d5e3ef] hover:border-medblue"
@@ -449,13 +453,13 @@ export default function HomePage() {
                   <div
                     className={`absolute top-0 left-0 right-0 h-1 ${t.accentBar}`}
                   />
-                  <div className="text-[10px] font-bold uppercase tracking-wider opacity-80 mt-0.5">
+                  <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider opacity-80 mt-0.5 truncate">
                     {t.defaultIcon} {t.shortLabel}
                   </div>
-                  <div className="text-[13px] font-bold mt-0.5 leading-tight">
+                  <div className="text-[11.5px] sm:text-[13px] font-bold mt-0.5 leading-tight truncate">
                     {t.label}
                   </div>
-                  <div className="text-[12px] font-bold text-medgreen mt-1">
+                  <div className="text-[10.5px] sm:text-[12px] font-bold text-medgreen mt-0.5 sm:mt-1 truncate">
                     {t.value === "course"
                       ? "Full Bundle"
                       : `From ₹${t.defaultPrice}`}
@@ -466,16 +470,16 @@ export default function HomePage() {
           </div>
 
           {/* Search Bar & Dynamic Course / Semester Filters */}
-          <div className="bg-white border border-[#dce9f5] rounded-xl p-3.5 sm:p-4 mb-6 shadow-[0_4px_14px_#173d5b08]">
-            <div className="grid grid-cols-1 md:grid-cols-[1.5fr_.75fr_.75fr] gap-3">
-              <div className="relative">
+          <div className="bg-white border border-[#dce9f5] rounded-xl p-3 sm:p-4 mb-5 shadow-[0_4px_14px_#173d5b08]">
+            <div className="grid grid-cols-2 md:grid-cols-[1.5fr_.75fr_.75fr] gap-2 sm:gap-3">
+              <div className="relative col-span-2 md:col-span-1">
                 <Search className="w-4 h-4 text-medmuted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search by type, course, semester, subject, unit or topic (e.g. anatomy semester 1)..."
-                  className="w-full pl-10 pr-4 py-2.5 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[13px] focus:outline-none focus:border-medblue"
+                  placeholder="Search type, course, semester, subject, unit or topic..."
+                  className="w-full pl-10 pr-3 py-2 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[13px] focus:outline-none focus:border-medblue"
                 />
               </div>
 
@@ -483,7 +487,7 @@ export default function HomePage() {
                 value={selectedCourse}
                 onChange={(e) => setSelectedCourse(e.target.value)}
                 aria-label="Filter by course"
-                className="w-full px-3 py-2.5 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[13px] font-bold text-navy focus:outline-none focus:border-medblue"
+                className="w-full px-2.5 sm:px-3 py-2 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[12px] sm:text-[13px] font-bold text-navy focus:outline-none focus:border-medblue"
               >
                 <option value="All">All Courses</option>
                 {availableCourses.map((c) => (
@@ -497,9 +501,9 @@ export default function HomePage() {
                 value={selectedSemester}
                 onChange={(e) => setSelectedSemester(e.target.value)}
                 aria-label="Filter by semester"
-                className="w-full px-3 py-2.5 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[13px] font-bold text-navy focus:outline-none focus:border-medblue"
+                className="w-full px-2.5 sm:px-3 py-2 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[12px] sm:text-[13px] font-bold text-navy focus:outline-none focus:border-medblue"
               >
-                <option value="All">All Semesters / Years</option>
+                <option value="All">All Semesters</option>
                 {availableSemesters.map((sem) => (
                   <option key={sem} value={sem}>
                     {formatMetadataLabel("Semester", sem)}
@@ -572,7 +576,7 @@ export default function HomePage() {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
               {notes.map((note) => {
                 const typeMeta = getNoteTypeMeta(note.noteType);
                 const hasSafeSample = isSafeHttpUrl(note.samplePdfUrl);
@@ -580,14 +584,14 @@ export default function HomePage() {
                 return (
                 <article
                   key={note._id || note.slug}
-                  className="bg-white border border-[#e0eaf2] rounded-[13px] overflow-hidden shadow-[0_7px_22px_#173d5b0b] flex flex-col hover:shadow-[0_12px_28px_#173d5b18] transition-shadow"
+                  className="bg-white border border-[#e0eaf2] rounded-[13px] overflow-hidden shadow-[0_5px_16px_#173d5b0b] flex flex-col hover:shadow-[0_10px_24px_#173d5b18] transition-shadow"
                 >
                   {/* Color Mark Strip by Note Type */}
                   <div className={`h-1.5 w-full ${typeMeta.accentBar}`} />
 
-                  {/* Card Cover Preview Header */}
+                  {/* Compact Card Cover Preview Header */}
                   <div
-                    className="h-[126px] relative flex items-center justify-center overflow-hidden"
+                    className="h-[68px] sm:h-[88px] relative flex items-center justify-center overflow-hidden"
                     style={{
                       background:
                         "radial-gradient(circle, #ffffff 0%, #e4f4ff 78%)",
@@ -600,18 +604,18 @@ export default function HomePage() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <span className="text-[48px] select-none">
+                      <span className="text-[30px] sm:text-[38px] select-none">
                         {note.icon || typeMeta.defaultIcon}
                       </span>
                     )}
 
                     <span
-                      className={`absolute top-2.5 left-2.5 border px-2.5 py-1 rounded-full text-[9px] font-bold tracking-wider uppercase ${typeMeta.badgeBg} ${typeMeta.badgeText} ${typeMeta.badgeBorder}`}
+                      className={`absolute top-2 left-2 border px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider uppercase ${typeMeta.badgeBg} ${typeMeta.badgeText} ${typeMeta.badgeBorder}`}
                     >
                       {typeMeta.shortLabel}
                     </span>
 
-                    <span className="absolute top-2.5 right-2.5 bg-[#eaf5ff] text-medblue px-2.5 py-1 rounded-full text-[10px] font-bold inline-flex items-center gap-1">
+                    <span className="absolute top-2 right-2 bg-[#eaf5ff] text-medblue px-2 py-0.5 rounded-full text-[9.5px] font-bold inline-flex items-center gap-1">
                       {note.fileFormat === "zip" ? (
                         <FileArchive className="w-3 h-3" />
                       ) : (
@@ -621,80 +625,78 @@ export default function HomePage() {
                     </span>
                   </div>
 
-                  {/* Card Body */}
-                  <div className="p-4 flex-1 flex flex-col">
-                    <div className="flex flex-wrap gap-1.5 mb-2">
+                  {/* Compact Card Body */}
+                  <div className="p-3 sm:p-3.5 flex-1 flex flex-col">
+                    <div className="flex flex-wrap gap-1 mb-1.5">
                       {note.subject && (
-                        <span className="bg-[#f2f8fd] text-medblue border border-[#dcebf7] px-2 py-0.5 rounded text-[10px] font-bold">
+                        <span className="bg-[#f2f8fd] text-medblue border border-[#dcebf7] px-1.5 py-0.5 rounded text-[9.5px] font-bold">
                           {note.subject}
                         </span>
                       )}
                       {note.semesterName ? (
-                        <span className="bg-[#fff5f8] text-medpink border border-[#fbd9e5] px-2 py-0.5 rounded text-[10px] font-bold">
+                        <span className="bg-[#fff5f8] text-medpink border border-[#fbd9e5] px-1.5 py-0.5 rounded text-[9.5px] font-bold">
                           {formatMetadataLabel("Semester", note.semesterName)}
                         </span>
                       ) : note.semesterOrExam ? (
-                        <span className="bg-[#fff5f8] text-medpink border border-[#fbd9e5] px-2 py-0.5 rounded text-[10px] font-bold">
+                        <span className="bg-[#fff5f8] text-medpink border border-[#fbd9e5] px-1.5 py-0.5 rounded text-[9.5px] font-bold">
                           {note.semesterOrExam}
                         </span>
                       ) : null}
                       {note.unitName && (
-                        <span className="bg-[#eefcf4] text-[#15803d] border border-[#bbf7d0] px-2 py-0.5 rounded text-[10px] font-bold">
+                        <span className="bg-[#eefcf4] text-[#15803d] border border-[#bbf7d0] px-1.5 py-0.5 rounded text-[9.5px] font-bold">
                           {formatMetadataLabel("Unit", note.unitName)}
                         </span>
                       )}
                       {note.topicName && (
-                        <span className="bg-[#f5f3ff] text-[#6d28d9] border border-[#ddd6fe] px-2 py-0.5 rounded text-[10px] font-bold">
+                        <span className="bg-[#f5f3ff] text-[#6d28d9] border border-[#ddd6fe] px-1.5 py-0.5 rounded text-[9.5px] font-bold">
                           {formatMetadataLabel("Topic", note.topicName)}
                         </span>
                       )}
                     </div>
 
-                    <h3 className="text-[15px] font-bold text-navy leading-snug mb-1.5">
+                    <h3 className="text-[14px] font-bold text-navy leading-snug mb-1 line-clamp-2">
                       {note.title}
                     </h3>
-                    <p className="text-[12px] leading-[1.5] text-medmuted mb-4 line-clamp-3">
+                    <p className="text-[11.5px] leading-[1.45] text-medmuted mb-2.5 line-clamp-2">
                       {note.description}
                     </p>
 
-                    <div className="mt-auto pt-3 border-t border-[#edf4fa] space-y-2.5">
+                    <div className="mt-auto pt-2 border-t border-[#edf4fa] space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-[20px] font-bold text-medgreen">
+                        <span className="text-[18px] font-bold text-medgreen">
                           ₹{note.priceInr}
                         </span>
-                        <span className="bg-[#eaf5ff] text-medblue px-2.5 py-1 rounded-full text-[9px] font-bold tracking-wide uppercase">
+                        <span className="bg-[#eaf5ff] text-medblue px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide uppercase">
                           Instant {note.fileFormat === "zip" ? "ZIP" : "PDF"}
                         </span>
                       </div>
 
                       {hasSafeSample ? (
-                        <div className="space-y-2">
-                          <div className="grid grid-cols-2 gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setDetailsNote(note)}
-                              className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2 px-2 rounded-lg transition-colors cursor-pointer"
-                            >
-                              <Info className="w-3.5 h-3.5 text-medblue" />
-                              Details
-                            </button>
-                            <a
-                              href={note.samplePdfUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2 px-2 rounded-lg transition-colors"
-                            >
-                              <Eye className="w-3.5 h-3.5 text-medblue" />
-                              Free Sample
-                            </a>
-                          </div>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setDetailsNote(note)}
+                            className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2 px-1.5 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Info className="w-3 h-3 text-medblue shrink-0" />
+                            Details
+                          </button>
+                          <a
+                            href={note.samplePdfUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2 px-1.5 rounded-lg transition-colors"
+                          >
+                            <Eye className="w-3 h-3 text-medblue shrink-0" />
+                            Sample
+                          </a>
                           <button
                             type="button"
                             onClick={() => setSelectedNote(note)}
-                            className="w-full inline-flex items-center justify-center gap-1.5 bg-navy hover:bg-[#0c2743] text-white font-bold text-[12px] py-2.5 px-3 rounded-lg transition-colors cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1 bg-navy hover:bg-[#0c2743] text-white font-bold text-[11px] py-2 px-1.5 rounded-lg transition-colors cursor-pointer"
                           >
-                            <ShoppingBag className="w-3.5 h-3.5 text-medgold" />
-                            Buy / Checkout — ₹{note.priceInr}
+                            <ShoppingBag className="w-3 h-3 text-medgold shrink-0" />
+                            Buy ₹{note.priceInr}
                           </button>
                         </div>
                       ) : (
@@ -702,7 +704,7 @@ export default function HomePage() {
                           <button
                             type="button"
                             onClick={() => setDetailsNote(note)}
-                            className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2.5 px-2 rounded-lg transition-colors cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2 px-2 rounded-lg transition-colors cursor-pointer"
                           >
                             <Info className="w-3.5 h-3.5 text-medblue" />
                             Details
@@ -710,7 +712,7 @@ export default function HomePage() {
                           <button
                             type="button"
                             onClick={() => setSelectedNote(note)}
-                            className="inline-flex items-center justify-center gap-1 bg-navy hover:bg-[#0c2743] text-white font-bold text-[11px] py-2.5 px-2 rounded-lg transition-colors cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1 bg-navy hover:bg-[#0c2743] text-white font-bold text-[11px] py-2 px-2 rounded-lg transition-colors cursor-pointer"
                           >
                             <ShoppingBag className="w-3.5 h-3.5 text-medgold" />
                             Buy — ₹{note.priceInr}

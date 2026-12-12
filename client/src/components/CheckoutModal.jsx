@@ -187,7 +187,7 @@ export default function CheckoutModal({ note, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-modal-title"
-        className="bg-white rounded-t-[20px] sm:rounded-[15px] p-5 sm:p-7 w-full max-w-[465px] relative shadow-2xl border border-[#dce8f3] max-h-[90dvh] overflow-y-auto"
+        className="bg-white rounded-t-[20px] sm:rounded-[15px] p-4 sm:p-6 w-full max-w-[445px] relative shadow-2xl border border-[#dce8f3] max-h-[90dvh] overflow-y-auto"
       >
         <button
           type="button"
@@ -206,41 +206,41 @@ export default function CheckoutModal({ note, onClose }) {
             </span>
             <h2
               id="checkout-modal-title"
-              className="text-[21px] font-bold text-navy mt-1 mb-2 pr-6"
+              className="text-[18px] sm:text-[20px] font-bold text-navy mt-0.5 mb-1.5 pr-7"
             >
               {note.title}
             </h2>
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-medmuted mb-3 pb-3 border-b border-[#e5eff8]">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-medmuted mb-2.5 pb-2.5 border-b border-[#e5eff8]">
               <span
-                className={`font-bold px-2.5 py-0.5 rounded-full border ${typeMeta.badgeBg} ${typeMeta.badgeText} ${typeMeta.badgeBorder}`}
+                className={`font-bold px-2 py-0.5 rounded-full border ${typeMeta.badgeBg} ${typeMeta.badgeText} ${typeMeta.badgeBorder}`}
               >
                 {typeMeta.shortLabel}
               </span>
-              <span className="bg-[#f4f8fc] text-navy font-bold px-2.5 py-0.5 rounded-full">
-                {note.pageCount} Pages · {note.fileFormat === "zip" ? "ZIP" : "PDF"}
+              <span className="bg-[#f4f8fc] text-navy font-bold px-2 py-0.5 rounded-full">
+                {note.pageCount}p · {note.fileFormat === "zip" ? "ZIP" : "PDF"}
               </span>
-              <span className="ml-auto text-[19px] font-bold text-medgreen">
+              <span className="ml-auto text-[18px] font-bold text-medgreen">
                 ₹{note.priceInr}
               </span>
             </div>
 
-            <NoteMetaBadges note={note} />
+            <NoteMetaBadges note={note} className="mb-2.5" />
 
             {note.description && (
-              <div className="mb-4 p-3 rounded-lg bg-[#f8fbff] border border-[#dce9f5] text-[12px] leading-relaxed text-[#355370]">
+              <div className="mb-3 p-2.5 rounded-lg bg-[#f8fbff] border border-[#dce9f5] text-[11.5px] leading-snug text-[#355370] line-clamp-2">
                 {note.description}
               </div>
             )}
 
             {error && (
-              <div className="mb-4 p-3 rounded-lg bg-[#fff1f4] border border-[#f8c7d4] text-[#9e1c40] text-[12px] leading-relaxed">
+              <div className="mb-3 p-2.5 rounded-lg bg-[#fff1f4] border border-[#f8c7d4] text-[#9e1c40] text-[11.5px] leading-relaxed">
                 {error}
               </div>
             )}
 
-            <form onSubmit={handleCheckoutSubmit} className="space-y-3.5">
+            <form onSubmit={handleCheckoutSubmit} className="space-y-2.5">
               <div>
-                <label className="block text-[12px] font-bold text-navy mb-1">
+                <label className="block text-[11.5px] font-bold text-navy mb-1">
                   Student Full Name *
                 </label>
                 <input
@@ -249,12 +249,12 @@ export default function CheckoutModal({ note, onClose }) {
                   value={buyerName}
                   onChange={(e) => setBuyerName(e.target.value)}
                   placeholder="e.g. Priya Sharma"
-                  className="w-full px-3 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                  className="w-full px-3 py-2 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
                 />
               </div>
 
               <div>
-                <label className="block text-[12px] font-bold text-navy mb-1">
+                <label className="block text-[11.5px] font-bold text-navy mb-1">
                   Email Address *
                 </label>
                 <input
@@ -263,12 +263,12 @@ export default function CheckoutModal({ note, onClose }) {
                   value={buyerEmail}
                   onChange={(e) => setBuyerEmail(e.target.value)}
                   placeholder="you@gmail.com"
-                  className="w-full px-3 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                  className="w-full px-3 py-2 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
                 />
               </div>
 
               <div>
-                <label className="block text-[12px] font-bold text-navy mb-1">
+                <label className="block text-[11.5px] font-bold text-navy mb-1">
                   WhatsApp / Phone Number *
                 </label>
                 <input
@@ -277,24 +277,23 @@ export default function CheckoutModal({ note, onClose }) {
                   value={buyerPhone}
                   onChange={(e) => setBuyerPhone(e.target.value)}
                   placeholder="e.g. 9876543210"
-                  className="w-full px-3 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                  className="w-full px-3 py-2 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
                 />
               </div>
 
-              <div className="p-3 rounded-xl bg-[#fff8e1] border border-[#f5d46b] text-[#5e4200] text-[11.5px] leading-relaxed flex items-start gap-2">
+              <div className="p-2.5 rounded-xl bg-[#fff8e1] border border-[#f5d46b] text-[#5e4200] text-[11px] leading-snug flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 text-[#b45309] shrink-0 mt-0.5" />
                 <span>
-                  <b>Important:</b> Do <b>not</b> close, refresh, or leave this
-                  app/page during payment. After payment succeeds, you will get
-                  your <b>Order ID</b> (copy it!) and your{" "}
-                  <b>download will start automatically</b>.
+                  <b>Important:</b> Do <b>not</b> close or refresh during
+                  payment. After payment, copy your <b>Order ID</b> and your{" "}
+                  <b>download starts automatically</b>.
                 </span>
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-medgreen hover:bg-[#126f40] text-white font-bold py-3.5 px-4 rounded-lg text-[14px] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70"
+                className="w-full bg-medgreen hover:bg-[#126f40] text-white font-bold py-3 px-4 rounded-lg text-[13.5px] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70"
               >
                 {loading ? (
                   <>
