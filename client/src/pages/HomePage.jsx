@@ -19,6 +19,7 @@ import {
 } from "../utils/noteTypes";
 import { isSafeHttpUrl, parseJsonSafe } from "../utils/storage";
 import { SOCIAL_LINKS } from "../utils/socialLinks";
+import SocialIcon from "../components/SocialIcon";
 
 const GALLERY_ITEMS = [
   {
@@ -827,8 +828,9 @@ export default function HomePage() {
                   href={item.url}
                   target="_blank"
                   rel="noreferrer"
-                  className={`text-[11px] font-bold px-3 py-1.5 rounded-full border transition-colors ${item.pillClass}`}
+                  className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full border transition-colors ${item.pillClass}`}
                 >
+                  <SocialIcon id={item.id} className="w-3.5 h-3.5 shrink-0" />
                   {item.label} ↗
                 </a>
               ))}

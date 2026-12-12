@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Download, Menu, X } from "lucide-react";
 import { SOCIAL_LINKS } from "../utils/socialLinks";
+import SocialIcon from "./SocialIcon";
 
 const SECTION_LINKS = [
   { label: "Home", hash: "#home" },
@@ -41,15 +42,36 @@ export default function Layout({ children }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-medtext">
-      {/* Top Bar matching original index.html */}
-      <div className="bg-navy-top text-[#e8f4ff] text-[12px] py-[9px]">
-        <div className="wrap flex justify-between items-center gap-3">
-          <span className="hidden sm:inline">
-            ✉ Support: snehamedicalstudyhub@gmail.com
+      {/* Top Bar with Contact & Official Social Media Links */}
+      <div className="bg-navy-top text-[#e8f4ff] text-[12px] py-2 border-b border-[#ffffff1a]">
+        <div className="wrap flex flex-wrap justify-between items-center gap-2.5">
+          <span className="hidden md:inline-flex items-center gap-1.5 text-[11.5px] text-[#dceeff]">
+            <span>✉ Support: snehamedicalstudyhub@gmail.com</span>
+            <span className="text-[#ffffff4d]">•</span>
+            <span>Instant PDF Delivery</span>
           </span>
-          <span className="mx-auto sm:mx-0">
-            ▶ YouTube Channel &nbsp;|&nbsp; Instant PDF Delivery • Learn • Prepare • Excel
-          </span>
+
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mx-auto md:mx-0">
+            <span className="text-[11px] font-bold text-medgold mr-0.5 hidden sm:inline">
+              Follow Us:
+            </span>
+            {SOCIAL_LINKS.map((item) => (
+              <a
+                key={item.id}
+                href={item.url}
+                target="_blank"
+                rel="noreferrer"
+                title={item.label}
+                aria-label={item.label}
+                className="inline-flex items-center gap-1.5 bg-[#ffffff14] hover:bg-[#ffffff26] border border-[#ffffff24] rounded-full px-2 py-1 text-[11px] font-semibold text-white transition-colors"
+              >
+                <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0">
+                  <SocialIcon id={item.id} className="w-3.5 h-3.5" />
+                </span>
+                <span className="hidden lg:inline">{item.shortLabel}</span>
+              </a>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -188,8 +210,11 @@ export default function Layout({ children }) {
                 href={item.url}
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
               >
+                <span className="w-4 h-4 rounded-full bg-white flex items-center justify-center shrink-0">
+                  <SocialIcon id={item.id} className="w-3 h-3" />
+                </span>
                 {item.shortLabel} ↗
               </a>
             ))}

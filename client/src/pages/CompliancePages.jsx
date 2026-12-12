@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Clock, Mail, MapPin, Phone, ShieldAlert } from "lucide-react";
 import { EDUCATOR_EMAIL, SOCIAL_LINKS } from "../utils/socialLinks";
+import SocialIcon from "../components/SocialIcon";
 
 function PolicyShell({ tag, title, accent, subtitle, children }) {
   return (
@@ -114,8 +115,9 @@ export function AboutPage() {
               href={item.url}
               target="_blank"
               rel="noreferrer"
-              className={`text-[12px] font-bold px-3.5 py-2 rounded-lg border transition-colors ${item.pillClass}`}
+              className={`inline-flex items-center gap-1.5 text-[12px] font-bold px-3.5 py-2 rounded-lg border transition-colors ${item.pillClass}`}
             >
+              <SocialIcon id={item.id} className="w-4 h-4 shrink-0" />
               {item.label} ↗
             </a>
           ))}
@@ -210,8 +212,9 @@ export function ContactPage() {
               href={item.url}
               target="_blank"
               rel="noreferrer"
-              className={`text-[11px] font-bold px-3 py-1.5 rounded-lg border transition-colors ${item.pillClass}`}
+              className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-lg border transition-colors ${item.pillClass}`}
             >
+              <SocialIcon id={item.id} className="w-3.5 h-3.5 shrink-0" />
               {item.label} ↗
             </a>
           ))}
