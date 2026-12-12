@@ -20,7 +20,11 @@ import {
   UploadCloud,
   Users,
 } from "lucide-react";
-import { NOTE_TYPES, getNoteTypeMeta } from "../utils/noteTypes";
+import {
+  NOTE_TYPES,
+  formatMetadataLabel,
+  getNoteTypeMeta,
+} from "../utils/noteTypes";
 
 const ADMIN_KEY_STORAGE = "sneha_admin_session_key_v1";
 
@@ -1153,8 +1157,16 @@ export default function AdminPage() {
                                     </span>
                                   </div>
                                   <div className="text-[12px] text-medmuted mt-0.5">
-                                    {note.subject} ·{" "}
-                                    {note.semesterName || note.semesterOrExam} ·{" "}
+                                    {note.subject}
+                                    {note.semesterName
+                                      ? ` · ${formatMetadataLabel("Semester", note.semesterName)}`
+                                      : note.semesterOrExam
+                                      ? ` · ${note.semesterOrExam}`
+                                      : ""}
+                                    {note.unitName
+                                      ? ` · ${formatMetadataLabel("Unit", note.unitName)}`
+                                      : ""}{" "}
+                                    ·{" "}
                                     <b className="text-medgreen">
                                       ₹{note.priceInr}
                                     </b>{" "}

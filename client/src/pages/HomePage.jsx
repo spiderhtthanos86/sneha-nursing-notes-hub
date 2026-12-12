@@ -10,7 +10,11 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import CheckoutModal from "../components/CheckoutModal";
-import { NOTE_TYPES, getNoteTypeMeta } from "../utils/noteTypes";
+import {
+  NOTE_TYPES,
+  formatMetadataLabel,
+  getNoteTypeMeta,
+} from "../utils/noteTypes";
 
 const GALLERY_ITEMS = [
   {
@@ -479,7 +483,7 @@ export default function HomePage() {
                 <option value="All">All Semesters / Years</option>
                 {availableSemesters.map((sem) => (
                   <option key={sem} value={sem}>
-                    {sem}
+                    {formatMetadataLabel("Semester", sem)}
                   </option>
                 ))}
               </select>
@@ -599,14 +603,30 @@ export default function HomePage() {
                   {/* Card Body */}
                   <div className="p-4 flex-1 flex flex-col">
                     <div className="flex flex-wrap gap-1.5 mb-2">
-                      <span className="bg-[#f2f8fd] text-medblue border border-[#dcebf7] px-2 py-0.5 rounded text-[10px] font-bold">
-                        {note.subject}
-                      </span>
-                      {note.semesterName || note.semesterOrExam ? (
+                      {note.subject && (
+                        <span className="bg-[#f2f8fd] text-medblue border border-[#dcebf7] px-2 py-0.5 rounded text-[10px] font-bold">
+                          {note.subject}
+                        </span>
+                      )}
+                      {note.semesterName ? (
                         <span className="bg-[#fff5f8] text-medpink border border-[#fbd9e5] px-2 py-0.5 rounded text-[10px] font-bold">
-                          {note.semesterName || note.semesterOrExam}
+                          {formatMetadataLabel("Semester", note.semesterName)}
+                        </span>
+                      ) : note.semesterOrExam ? (
+                        <span className="bg-[#fff5f8] text-medpink border border-[#fbd9e5] px-2 py-0.5 rounded text-[10px] font-bold">
+                          {note.semesterOrExam}
                         </span>
                       ) : null}
+                      {note.unitName && (
+                        <span className="bg-[#eefcf4] text-[#15803d] border border-[#bbf7d0] px-2 py-0.5 rounded text-[10px] font-bold">
+                          {formatMetadataLabel("Unit", note.unitName)}
+                        </span>
+                      )}
+                      {note.topicName && (
+                        <span className="bg-[#f5f3ff] text-[#6d28d9] border border-[#ddd6fe] px-2 py-0.5 rounded text-[10px] font-bold">
+                          {formatMetadataLabel("Topic", note.topicName)}
+                        </span>
+                      )}
                     </div>
 
                     <h3 className="text-[15px] font-bold text-navy leading-snug mb-1.5">

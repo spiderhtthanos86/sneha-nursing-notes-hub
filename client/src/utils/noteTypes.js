@@ -71,3 +71,19 @@ export function getNoteTypeMeta(noteType) {
     NOTE_TYPE_MAP.subject
   );
 }
+
+export function formatMetadataLabel(label, value) {
+  const trimmed = String(value || "").trim();
+  if (!trimmed) return "";
+  const lowerLabel = label.toLowerCase();
+  const prefixes =
+    lowerLabel === "semester" ? ["semester", "sem"] : [lowerLabel];
+  const pattern = new RegExp(
+    `^(?:${prefixes.join("|")})(?=\\s*[:\\-]|\\s|$)`,
+    "i"
+  );
+  if (pattern.test(trimmed)) {
+    return trimmed;
+  }
+  return `${label}: ${trimmed}`;
+}
