@@ -18,6 +18,7 @@ import {
   getNoteTypeMeta,
 } from "../utils/noteTypes";
 import { isSafeHttpUrl, parseJsonSafe } from "../utils/storage";
+import { SOCIAL_LINKS } from "../utils/socialLinks";
 
 const GALLERY_ITEMS = [
   {
@@ -806,18 +807,32 @@ export default function HomePage() {
           </div>
           <div>
             <span className="text-[10px] tracking-[2px] text-medblue font-bold uppercase">
-              ABOUT US
+              ABOUT US · SNEHA DIXIT
             </span>
             <h2 className="text-[28px] md:text-[32px] font-bold text-navy my-2">
               Helping students learn with{" "}
               <span className="text-medpink">clarity.</span>
             </h2>
             <p className="text-medmuted text-[14px] leading-[1.7] mb-3">
-              <b>Sneha e-Medical Classes</b> brings together nursing and medical
-              study resources in one place. Through Nursing Notes Hub, students
-              can preview free samples, purchase subject-wise PDFs via instant
-              Razorpay UPI, and revise confidently alongside our video lectures.
+              Hi, I&apos;m <b>Sneha Dixit</b>, welcoming you to{" "}
+              <b>Sneha e-Medical Classes</b>. I am dedicated to providing
+              abundant medical and nursing study materials—explaining complex
+              medical and nursing concepts in the simplest form, paired with
+              structured PDF notes for B.Sc. Nursing, GNM, and entrance exams.
             </p>
+            <div className="flex flex-wrap gap-2 mb-3.5">
+              {SOCIAL_LINKS.map((item) => (
+                <a
+                  key={item.id}
+                  href={item.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`text-[11px] font-bold px-3 py-1.5 rounded-full border transition-colors ${item.pillClass}`}
+                >
+                  {item.label} ↗
+                </a>
+              ))}
+            </div>
             <Link
               to="/about"
               className="text-medblue font-bold text-[13px] hover:underline"

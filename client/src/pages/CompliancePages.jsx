@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Clock, Mail, MapPin, Phone, ShieldAlert } from "lucide-react";
+import { EDUCATOR_EMAIL, SOCIAL_LINKS } from "../utils/socialLinks";
 
 function PolicyShell({ tag, title, accent, subtitle, children }) {
   return (
@@ -46,22 +47,35 @@ export function AboutPage() {
           className="w-24 h-24 rounded-2xl object-cover border-2 border-[#f5d46b] shrink-0"
         />
         <div>
-          <h2 className="text-[22px] font-bold text-navy mb-1">
+          <span className="text-[10px] tracking-[2px] text-medblue font-bold uppercase">
+            EDUCATOR &amp; FOUNDER · SNEHA DIXIT
+          </span>
+          <h2 className="text-[22px] font-bold text-navy mb-1 mt-0.5">
             Our Nursing Education Mission
           </h2>
           <p className="text-medmuted text-[13px]">
-            Built by educators who understand university nursing curricula and
-            competitive hospital recruitment exams.
+            Built to simplify medical &amp; nursing subjects into clear study
+            materials for students across India.
           </p>
         </div>
+      </div>
+
+      <div className="p-4 rounded-xl bg-medpale border border-[#dce9f5] text-[13.5px] leading-[1.75] text-[#284562]">
+        <p>
+          &ldquo;Hi, this side <b>Sneha Dixit</b> — I welcome you to{" "}
+          <b>Sneha e-Medical Classes</b>. I am here to provide you abundant
+          medical study materials and explain medical and nursing topics in the
+          simplest possible form. Have a doubt on any topic? Drop a question
+          anytime — I actively reply to student doubts.&rdquo;
+        </p>
       </div>
 
       <p>
         <b>Sneha e-Medical Classes – Nursing Notes Hub</b> is an online digital
         learning platform dedicated to students pursuing{" "}
         <b>B.Sc. Nursing, GNM, ANM, Post Basic B.Sc. Nursing, M.Sc. Nursing</b>,
-        and competitive examinations such as <b>AIIMS NORCET</b> and{" "}
-        <b>UP CNET</b>.
+        and competitive examinations such as <b>AIIMS NORCET</b>, <b>KGMU</b>,{" "}
+        <b>SGPGI</b>, <b>DSSSB</b>, and <b>UP CNET</b>.
       </p>
       <p>
         Nursing syllabi cover vast clinical and theoretical concepts—from
@@ -88,6 +102,34 @@ export function AboutPage() {
           times using your Order ID and email or phone number.
         </li>
       </ul>
+
+      <div className="pt-2 border-t border-[#e8f0f8]">
+        <h3 className="text-[16px] font-bold text-navy mb-2.5">
+          Join Sneha e-Medical Classes Online
+        </h3>
+        <div className="flex flex-wrap gap-2 mb-3">
+          {SOCIAL_LINKS.map((item) => (
+            <a
+              key={item.id}
+              href={item.url}
+              target="_blank"
+              rel="noreferrer"
+              className={`text-[12px] font-bold px-3.5 py-2 rounded-lg border transition-colors ${item.pillClass}`}
+            >
+              {item.label} ↗
+            </a>
+          ))}
+        </div>
+        <p className="text-[13px] text-medmuted">
+          For academic queries or collaborations:{" "}
+          <a
+            href={`mailto:${EDUCATOR_EMAIL}`}
+            className="text-medblue font-bold hover:underline"
+          >
+            {EDUCATOR_EMAIL}
+          </a>
+        </p>
+      </div>
 
       <div className="pt-3 flex flex-wrap gap-3">
         <Link
@@ -121,9 +163,10 @@ export function ContactPage() {
         <div className="p-4 rounded-xl bg-medpale border border-[#dce9f5]">
           <div className="flex items-center gap-2 font-bold text-navy mb-1">
             <Mail className="w-4 h-4 text-medblue" />
-            Support Email
+            Support &amp; Educator Email
           </div>
-          <p className="text-[13px]">snehamedicalstudyhub@gmail.com</p>
+          <p className="text-[13px]">Order Support: snehamedicalstudyhub@gmail.com</p>
+          <p className="text-[13px] mt-0.5">Queries &amp; Business: {EDUCATOR_EMAIL}</p>
         </div>
 
         <div className="p-4 rounded-xl bg-medpale border border-[#dce9f5]">
@@ -151,8 +194,27 @@ export function ContactPage() {
             Registered Operating Address
           </div>
           <p className="text-[13px]">
-            Sneha e-Medical Classes, Kanpur, Uttar Pradesh, India
+            Sneha e-Medical Classes (Sneha Dixit), Kanpur, Uttar Pradesh, India
           </p>
+        </div>
+      </div>
+
+      <div className="pt-2">
+        <div className="text-[12px] font-bold text-navy mb-2">
+          Official Social Channels:
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {SOCIAL_LINKS.map((item) => (
+            <a
+              key={item.id}
+              href={item.url}
+              target="_blank"
+              rel="noreferrer"
+              className={`text-[11px] font-bold px-3 py-1.5 rounded-lg border transition-colors ${item.pillClass}`}
+            >
+              {item.label} ↗
+            </a>
+          ))}
         </div>
       </div>
 

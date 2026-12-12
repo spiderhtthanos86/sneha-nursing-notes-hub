@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Download, Menu, X } from "lucide-react";
+import { SOCIAL_LINKS } from "../utils/socialLinks";
 
 const SECTION_LINKS = [
   { label: "Home", hash: "#home" },
@@ -176,15 +177,22 @@ export default function Layout({ children }) {
               <Link to="/contact" className="hover:text-medgold transition-colors">
                 Contact Us
               </Link>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#cfe4fa]">
+            <span className="font-bold text-medgold">Connect:</span>
+            {SOCIAL_LINKS.map((item) => (
               <a
-                href="https://www.youtube.com/@snehaemedicalclasses"
+                key={item.id}
+                href={item.url}
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-medgold transition-colors"
+                className="hover:text-white transition-colors"
               >
-                YouTube ↗
+                {item.shortLabel} ↗
               </a>
-            </div>
+            ))}
           </div>
 
           <div className="border-t border-[#18477b] pt-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-[11px] text-[#b9d9f7]">
