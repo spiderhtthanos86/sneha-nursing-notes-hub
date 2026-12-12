@@ -20,23 +20,33 @@ export default function NoteDetailsModal({ note, onClose, onBuy }) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white rounded-t-[20px] sm:rounded-[16px] max-w-[520px] w-full p-5 sm:p-6 shadow-[0_24px_60px_#0d243b44] relative border border-[#dce9f5] max-h-[90dvh] overflow-y-auto">
-        <div className={`h-1.5 -mx-5 sm:-mx-6 -mt-5 sm:-mt-6 mb-4 sm:mb-5 rounded-t-[20px] sm:rounded-t-[16px] ${typeMeta.accentBar}`} />
-
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close details modal"
-          className="absolute top-4 right-4 text-medmuted hover:text-navy p-1.5 rounded-full hover:bg-medpale cursor-pointer"
+      <div className={`bg-white rounded-t-[20px] sm:rounded-[16px] max-w-[520px] w-full p-5 sm:p-6 shadow-[0_24px_60px_#0d243b44] relative border-2 ${typeMeta.cardBorder} max-h-[90dvh] overflow-y-auto`}>
+        <div
+          className={`${typeMeta.accentBar} text-white -mx-5 sm:-mx-6 -mt-5 sm:-mt-6 mb-4 px-5 sm:px-6 py-3 flex items-center justify-between gap-2 rounded-t-[18px] sm:rounded-t-[14px]`}
         >
-          <X className="w-5 h-5" />
-        </button>
+          <div className="min-w-0">
+            <span className="block text-[9.5px] tracking-[1.5px] uppercase opacity-90 font-bold">
+              NOTE DETAILS
+            </span>
+            <div className="text-[16px] sm:text-[18px] font-extrabold tracking-wide uppercase truncate">
+              {typeMeta.defaultIcon} {typeMeta.label}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close details modal"
+            className="text-white bg-white/20 hover:bg-white/30 p-1.5 rounded-full cursor-pointer shrink-0"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-[11px] mb-2 pr-8">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] mb-2">
           <span
             className={`font-bold px-2.5 py-0.5 rounded-full border uppercase tracking-wider ${typeMeta.badgeBg} ${typeMeta.badgeText} ${typeMeta.badgeBorder}`}
           >
-            {typeMeta.label}
+            {typeMeta.shortLabel}
           </span>
           <span className="bg-[#f4f8fc] text-navy font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
             {isZip ? (
@@ -50,7 +60,7 @@ export default function NoteDetailsModal({ note, onClose, onBuy }) {
 
         <h2
           id="note-details-title"
-          className="text-[22px] font-bold text-navy leading-snug mb-3 pr-6"
+          className="text-[20px] sm:text-[22px] font-bold text-navy leading-snug mb-3"
         >
           {note.title}
         </h2>
@@ -88,9 +98,9 @@ export default function NoteDetailsModal({ note, onClose, onBuy }) {
           <button
             type="button"
             onClick={() => onBuy(note)}
-            className="inline-flex items-center justify-center gap-2 bg-navy hover:bg-[#0c2743] text-white font-bold text-[13px] py-3 px-4 rounded-lg transition-colors cursor-pointer"
+            className={`inline-flex items-center justify-center gap-2 font-bold text-[13px] py-3 px-4 rounded-lg transition-colors cursor-pointer ${typeMeta.buttonClass}`}
           >
-            <ShoppingBag className="w-4 h-4 text-medgold" />
+            <ShoppingBag className="w-4 h-4" />
             Buy / Checkout — ₹{note.priceInr}
           </button>
         </div>

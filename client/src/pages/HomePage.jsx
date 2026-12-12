@@ -584,38 +584,16 @@ export default function HomePage() {
                 return (
                 <article
                   key={note._id || note.slug}
-                  className="bg-white border border-[#e0eaf2] rounded-[13px] overflow-hidden shadow-[0_5px_16px_#173d5b0b] flex flex-col hover:shadow-[0_10px_24px_#173d5b18] transition-shadow"
+                  className={`bg-white border-2 ${typeMeta.cardBorder} rounded-[13px] overflow-hidden shadow-[0_5px_16px_#173d5b0b] flex flex-col hover:shadow-[0_10px_24px_#173d5b18] transition-shadow`}
                 >
-                  {/* Color Mark Strip by Note Type */}
-                  <div className={`h-1.5 w-full ${typeMeta.accentBar}`} />
-
-                  {/* Compact Card Cover Preview Header */}
+                  {/* Colored Note Type Banner with Bold Type Text */}
                   <div
-                    className="h-[68px] sm:h-[88px] relative flex items-center justify-center overflow-hidden"
-                    style={{
-                      background:
-                        "radial-gradient(circle, #ffffff 0%, #e4f4ff 78%)",
-                    }}
+                    className={`${typeMeta.accentBar} text-white px-3 py-2 flex items-center justify-between gap-2`}
                   >
-                    {hasSafeCover ? (
-                      <img
-                        src={note.coverImageUrl}
-                        alt={note.title}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-[30px] sm:text-[38px] select-none">
-                        {note.icon || typeMeta.defaultIcon}
-                      </span>
-                    )}
-
-                    <span
-                      className={`absolute top-2 left-2 border px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider uppercase ${typeMeta.badgeBg} ${typeMeta.badgeText} ${typeMeta.badgeBorder}`}
-                    >
-                      {typeMeta.shortLabel}
+                    <span className="text-[12px] sm:text-[13px] font-extrabold tracking-wide uppercase truncate">
+                      {typeMeta.defaultIcon} {typeMeta.label}
                     </span>
-
-                    <span className="absolute top-2 right-2 bg-[#eaf5ff] text-medblue px-2 py-0.5 rounded-full text-[9.5px] font-bold inline-flex items-center gap-1">
+                    <span className="bg-white/20 text-white px-2 py-0.5 rounded-full text-[9.5px] font-bold inline-flex items-center gap-1 shrink-0">
                       {note.fileFormat === "zip" ? (
                         <FileArchive className="w-3 h-3" />
                       ) : (
@@ -624,6 +602,17 @@ export default function HomePage() {
                       {note.pageCount}p · {note.fileFormat === "zip" ? "ZIP" : "PDF"}
                     </span>
                   </div>
+
+                  {/* Optional Uploaded Cover Thumbnail (compact) */}
+                  {hasSafeCover && (
+                    <div className="h-[72px] overflow-hidden bg-[#f2f8fd]">
+                      <img
+                        src={note.coverImageUrl}
+                        alt={note.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
 
                   {/* Compact Card Body */}
                   <div className="p-3 sm:p-3.5 flex-1 flex flex-col">
@@ -693,9 +682,9 @@ export default function HomePage() {
                           <button
                             type="button"
                             onClick={() => setSelectedNote(note)}
-                            className="inline-flex items-center justify-center gap-1 bg-navy hover:bg-[#0c2743] text-white font-bold text-[11px] py-2 px-1.5 rounded-lg transition-colors cursor-pointer"
+                            className={`inline-flex items-center justify-center gap-1 font-bold text-[11px] py-2 px-1.5 rounded-lg transition-colors cursor-pointer ${typeMeta.buttonClass}`}
                           >
-                            <ShoppingBag className="w-3 h-3 text-medgold shrink-0" />
+                            <ShoppingBag className="w-3 h-3 shrink-0" />
                             Buy ₹{note.priceInr}
                           </button>
                         </div>
@@ -712,9 +701,9 @@ export default function HomePage() {
                           <button
                             type="button"
                             onClick={() => setSelectedNote(note)}
-                            className="inline-flex items-center justify-center gap-1 bg-navy hover:bg-[#0c2743] text-white font-bold text-[11px] py-2 px-2 rounded-lg transition-colors cursor-pointer"
+                            className={`inline-flex items-center justify-center gap-1 font-bold text-[11px] py-2 px-2 rounded-lg transition-colors cursor-pointer ${typeMeta.buttonClass}`}
                           >
-                            <ShoppingBag className="w-3.5 h-3.5 text-medgold" />
+                            <ShoppingBag className="w-3.5 h-3.5" />
                             Buy — ₹{note.priceInr}
                           </button>
                         </div>

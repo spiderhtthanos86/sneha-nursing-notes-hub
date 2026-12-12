@@ -104,7 +104,7 @@ export default function CheckoutModal({ note, onClose }) {
           orderNumber: createData.orderNumber,
         },
         theme: {
-          color: "#12365b",
+          color: typeMeta.hexColor || "#12365b",
         },
         modal: {
           ondismiss: () => {
@@ -187,39 +187,48 @@ export default function CheckoutModal({ note, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-modal-title"
-        className="bg-white rounded-t-[20px] sm:rounded-[15px] p-4 sm:p-6 w-full max-w-[445px] relative shadow-2xl border border-[#dce8f3] max-h-[90dvh] overflow-y-auto"
+        className={`bg-white rounded-t-[20px] sm:rounded-[15px] p-4 sm:p-6 w-full max-w-[445px] relative shadow-2xl border-2 ${typeMeta.cardBorder} max-h-[90dvh] overflow-y-auto`}
       >
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={loading}
-          aria-label="Close checkout dialog"
-          className="absolute right-3.5 top-3.5 border-0 bg-[#edf4fa] hover:bg-[#dceaf6] rounded-full w-8 h-8 flex items-center justify-center text-navy cursor-pointer disabled:opacity-50"
+        <div
+          className={`${typeMeta.accentBar} text-white -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 mb-3 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-2 rounded-t-[18px] sm:rounded-t-[13px]`}
         >
-          <X className="w-4 h-4" />
-        </button>
+          <div className="min-w-0">
+            <span className="block text-[9.5px] tracking-[1.6px] uppercase opacity-90 font-bold">
+              INSTANT {note.fileFormat === "zip" ? "ZIP BUNDLE" : "PDF"} CHECKOUT
+            </span>
+            <div className="text-[15px] sm:text-[17px] font-extrabold tracking-wide uppercase truncate">
+              {typeMeta.defaultIcon} {typeMeta.label}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={loading}
+            aria-label="Close checkout dialog"
+            className="border-0 bg-white/20 hover:bg-white/30 rounded-full w-8 h-8 flex items-center justify-center text-white cursor-pointer disabled:opacity-50 shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
         {!paidResult ? (
           <>
-            <span className="text-[10px] tracking-[2px] text-medpink font-bold uppercase">
-              INSTANT {note.fileFormat === "zip" ? "ZIP BUNDLE" : "PDF"} CHECKOUT
-            </span>
             <h2
               id="checkout-modal-title"
-              className="text-[18px] sm:text-[20px] font-bold text-navy mt-0.5 mb-1.5 pr-7"
+              className="text-[18px] sm:text-[20px] font-bold text-navy mb-1.5"
             >
               {note.title}
             </h2>
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-medmuted mb-2.5 pb-2.5 border-b border-[#e5eff8]">
               <span
-                className={`font-bold px-2 py-0.5 rounded-full border ${typeMeta.badgeBg} ${typeMeta.badgeText} ${typeMeta.badgeBorder}`}
+                className={`font-bold px-2.5 py-0.5 rounded-full border ${typeMeta.badgeBg} ${typeMeta.badgeText} ${typeMeta.badgeBorder}`}
               >
                 {typeMeta.shortLabel}
               </span>
               <span className="bg-[#f4f8fc] text-navy font-bold px-2 py-0.5 rounded-full">
                 {note.pageCount}p · {note.fileFormat === "zip" ? "ZIP" : "PDF"}
               </span>
-              <span className="ml-auto text-[18px] font-bold text-medgreen">
+              <span className="ml-auto text-[19px] font-extrabold text-medgreen">
                 ₹{note.priceInr}
               </span>
             </div>
@@ -293,7 +302,7 @@ export default function CheckoutModal({ note, onClose }) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-medgreen hover:bg-[#126f40] text-white font-bold py-3 px-4 rounded-lg text-[13.5px] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70"
+                className={`w-full font-bold py-3 px-4 rounded-lg text-[13.5px] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70 ${typeMeta.buttonClass}`}
               >
                 {loading ? (
                   <>
