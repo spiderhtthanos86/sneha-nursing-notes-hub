@@ -390,6 +390,21 @@ export default function HomePage() {
         className="py-10 md:py-12 bg-gradient-to-br from-[#d9eeff] via-[#e4f5f7] to-[#d6ebff] border-y border-[#b5d8f6]"
       >
         <div className="wrap">
+          <div className="text-center mx-auto mb-6 max-w-[720px]">
+            <span className="inline-block bg-navy text-medgold text-[10px] tracking-[1.8px] font-bold uppercase px-3 py-1 rounded-full">
+              INSTANT PDF NOTES STORE
+            </span>
+            <h2 className="text-[28px] sm:text-[34px] font-extrabold text-navy mt-2.5 mb-2 leading-tight">
+              Buy Subject Notes <span className="text-medpink">at ₹151</span>
+            </h2>
+            <p className="text-[#2b4d6d] text-[13.5px] sm:text-[14.5px] leading-[1.6]">
+              Select your Nursing Course, Year/Semester &amp; Subject to
+              preview free samples and buy exam-ready PDF notes —{" "}
+              <b>Topic PDFs ₹11</b> · <b>1 Unit ₹51</b> ·{" "}
+              <b>Complete Subject ₹151</b> · <b>Semester ₹799</b>.
+            </p>
+          </div>
+
           <CourseBrowser
             selectedCourse={selectedCourse}
             selectedSemester={selectedSemester}
