@@ -5,11 +5,13 @@ import {
   FileArchive,
   FileText,
   HelpCircle,
+  Info,
   Search,
   ShieldCheck,
   ShoppingBag,
 } from "lucide-react";
 import CheckoutModal from "../components/CheckoutModal";
+import NoteDetailsModal from "../components/NoteDetailsModal";
 import {
   NOTE_TYPES,
   formatMetadataLabel,
@@ -74,6 +76,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
   const [selectedNote, setSelectedNote] = useState(null);
+  const [detailsNote, setDetailsNote] = useState(null);
   const [youtubeVideos, setYoutubeVideos] = useState([]);
 
   const hasActiveFilter =
@@ -647,16 +650,45 @@ export default function HomePage() {
                       </div>
 
                       {note.samplePdfUrl ? (
-                        <div className="grid grid-cols-2 gap-2">
-                          <a
-                            href={note.samplePdfUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2.5 px-2 rounded-lg transition-colors"
+                        <div className="space-y-2">
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setDetailsNote(note)}
+                              className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2 px-2 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Info className="w-3.5 h-3.5 text-medblue" />
+                              Details
+                            </button>
+                            <a
+                              href={note.samplePdfUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2 px-2 rounded-lg transition-colors"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-medblue" />
+                              Free Sample
+                            </a>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedNote(note)}
+                            className="w-full inline-flex items-center justify-center gap-1.5 bg-navy hover:bg-[#0c2743] text-white font-bold text-[12px] py-2.5 px-3 rounded-lg transition-colors cursor-pointer"
                           >
-                            <Eye className="w-3.5 h-3.5 text-medblue" />
-                            Free Sample
-                          </a>
+                            <ShoppingBag className="w-3.5 h-3.5 text-medgold" />
+                            Buy / Checkout — ₹{note.priceInr}
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setDetailsNote(note)}
+                            className="inline-flex items-center justify-center gap-1 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[11px] py-2.5 px-2 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Info className="w-3.5 h-3.5 text-medblue" />
+                            Details
+                          </button>
                           <button
                             type="button"
                             onClick={() => setSelectedNote(note)}
@@ -666,15 +698,6 @@ export default function HomePage() {
                             Buy — ₹{note.priceInr}
                           </button>
                         </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedNote(note)}
-                          className="w-full inline-flex items-center justify-center gap-1.5 bg-navy hover:bg-[#0c2743] text-white font-bold text-[12px] py-2.5 px-3 rounded-lg transition-colors cursor-pointer"
-                        >
-                          <ShoppingBag className="w-3.5 h-3.5 text-medgold" />
-                          Buy / Checkout — ₹{note.priceInr}
-                        </button>
                       )}
                     </div>
                   </div>
@@ -880,6 +903,16 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* NOTE DETAILS MODAL */}
+      <NoteDetailsModal
+        note={detailsNote}
+        onClose={() => setDetailsNote(null)}
+        onBuy={(noteToBuy) => {
+          setDetailsNote(null);
+          setSelectedNote(noteToBuy);
+        }}
+      />
 
       {/* GUEST CHECKOUT MODAL */}
       <CheckoutModal

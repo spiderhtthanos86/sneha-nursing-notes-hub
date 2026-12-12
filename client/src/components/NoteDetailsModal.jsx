@@ -1,0 +1,95 @@
+import { Eye, FileArchive, FileText, ShoppingBag, X } from "lucide-react";
+import { getNoteTypeMeta } from "../utils/noteTypes";
+import NoteMetaBadges from "./NoteMetaBadges";
+
+export default function NoteDetailsModal({ note, onClose, onBuy }) {
+  if (!note) return null;
+
+  const typeMeta = getNoteTypeMeta(note.noteType);
+  const isZip = note.fileFormat === "zip";
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-[#0d243b]/65 backdrop-blur-xs flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="note-details-title"
+    >
+      <div className="bg-white rounded-[16px] max-w-[520px] w-full p-6 shadow-[0_24px_60px_#0d243b44] relative border border-[#dce9f5] max-h-[92vh] overflow-y-auto">
+        <div className={`h-1.5 -mx-6 -mt-6 mb-5 rounded-t-[16px] ${typeMeta.accentBar}`} />
+
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close details modal"
+          className="absolute top-4 right-4 text-medmuted hover:text-navy p-1.5 rounded-full hover:bg-medpale cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        <div className="flex flex-wrap items-center gap-2 text-[11px] mb-2 pr-8">
+          <span
+            className={`font-bold px-2.5 py-0.5 rounded-full border uppercase tracking-wider ${typeMeta.badgeBg} ${typeMeta.badgeText} ${typeMeta.badgeBorder}`}
+          >
+            {typeMeta.label}
+          </span>
+          <span className="bg-[#f4f8fc] text-navy font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+            {isZip ? (
+              <FileArchive className="w-3 h-3 text-medblue" />
+            ) : (
+              <FileText className="w-3 h-3 text-medblue" />
+            )}
+            {note.pageCount} Pages · {isZip ? "ZIP Bundle" : "PDF"}
+          </span>
+        </div>
+
+        <h2
+          id="note-details-title"
+          className="text-[22px] font-bold text-navy leading-snug mb-3 pr-6"
+        >
+          {note.title}
+        </h2>
+
+        <NoteMetaBadges note={note} className="mb-4 pb-3 border-b border-[#e5eff8]" />
+
+        <div className="mb-5">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-medblue mb-1.5">
+            Description
+          </div>
+          <div className="p-3.5 rounded-xl bg-[#f8fbff] border border-[#dce9f5] text-[13px] leading-relaxed text-[#2c4760] whitespace-pre-line">
+            {note.description || "No description provided."}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between bg-medpale border border-[#dce9f5] rounded-xl px-4 py-3 mb-4">
+          <span className="text-[12px] font-bold text-medmuted">Price</span>
+          <span className="text-[22px] font-bold text-medgreen">
+            ₹{note.priceInr}
+          </span>
+        </div>
+
+        <div className={`grid gap-2.5 ${note.samplePdfUrl ? "grid-cols-2" : "grid-cols-1"}`}>
+          {note.samplePdfUrl && (
+            <a
+              href={note.samplePdfUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 border border-[#cfe1f0] bg-[#f7fbff] hover:bg-[#eaf4fb] text-navy font-bold text-[13px] py-3 px-4 rounded-lg transition-colors"
+            >
+              <Eye className="w-4 h-4 text-medblue" />
+              Free Sample
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => onBuy(note)}
+            className="inline-flex items-center justify-center gap-2 bg-navy hover:bg-[#0c2743] text-white font-bold text-[13px] py-3 px-4 rounded-lg transition-colors cursor-pointer"
+          >
+            <ShoppingBag className="w-4 h-4 text-medgold" />
+            Buy / Checkout — ₹{note.priceInr}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

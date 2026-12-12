@@ -12,7 +12,8 @@ import {
   X,
 } from "lucide-react";
 import { saveOrderToLocal } from "../utils/storage";
-import { formatMetadataLabel, getNoteTypeMeta } from "../utils/noteTypes";
+import { getNoteTypeMeta } from "../utils/noteTypes";
+import NoteMetaBadges from "./NoteMetaBadges";
 
 function loadRazorpayScript() {
   return new Promise((resolve) => {
@@ -224,44 +225,7 @@ export default function CheckoutModal({ note, onClose }) {
               </span>
             </div>
 
-            {(note.courseName ||
-              note.semesterName ||
-              note.semesterOrExam ||
-              note.subject ||
-              note.unitName ||
-              note.topicName) && (
-              <div className="flex flex-wrap gap-1.5 text-[11px] mb-3">
-                {note.courseName && (
-                  <span className="bg-[#f2f8fd] text-navy border border-[#dcebf7] font-bold px-2.5 py-0.5 rounded-full">
-                    {formatMetadataLabel("Course", note.courseName)}
-                  </span>
-                )}
-                {note.semesterName ? (
-                  <span className="bg-[#fff5f8] text-medpink border border-[#fbd9e5] font-bold px-2.5 py-0.5 rounded-full">
-                    {formatMetadataLabel("Semester", note.semesterName)}
-                  </span>
-                ) : note.semesterOrExam ? (
-                  <span className="bg-[#eaf5ff] text-medblue font-bold px-2.5 py-0.5 rounded-full">
-                    {note.semesterOrExam}
-                  </span>
-                ) : null}
-                {note.subject && (
-                  <span className="bg-[#eaf5ff] text-medblue font-bold px-2.5 py-0.5 rounded-full">
-                    {formatMetadataLabel("Subject", note.subject)}
-                  </span>
-                )}
-                {note.unitName && (
-                  <span className="bg-[#eefcf4] text-[#15803d] border border-[#bbf7d0] font-bold px-2.5 py-0.5 rounded-full">
-                    {formatMetadataLabel("Unit", note.unitName)}
-                  </span>
-                )}
-                {note.topicName && (
-                  <span className="bg-[#f5f3ff] text-[#6d28d9] border border-[#ddd6fe] font-bold px-2.5 py-0.5 rounded-full">
-                    {formatMetadataLabel("Topic", note.topicName)}
-                  </span>
-                )}
-              </div>
-            )}
+            <NoteMetaBadges note={note} />
 
             {note.description && (
               <div className="mb-4 p-3 rounded-lg bg-[#f8fbff] border border-[#dce9f5] text-[12px] leading-relaxed text-[#355370]">
