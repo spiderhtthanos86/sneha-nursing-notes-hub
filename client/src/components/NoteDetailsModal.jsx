@@ -1,5 +1,6 @@
 import { Eye, FileArchive, FileText, ShoppingBag, X } from "lucide-react";
 import { getNoteTypeMeta } from "../utils/noteTypes";
+import { isSafeHttpUrl } from "../utils/storage";
 import NoteMetaBadges from "./NoteMetaBadges";
 
 export default function NoteDetailsModal({ note, onClose, onBuy }) {
@@ -7,6 +8,7 @@ export default function NoteDetailsModal({ note, onClose, onBuy }) {
 
   const typeMeta = getNoteTypeMeta(note.noteType);
   const isZip = note.fileFormat === "zip";
+  const hasSafeSample = isSafeHttpUrl(note.samplePdfUrl);
 
   return (
     <div
@@ -68,8 +70,8 @@ export default function NoteDetailsModal({ note, onClose, onBuy }) {
           </span>
         </div>
 
-        <div className={`grid gap-2.5 ${note.samplePdfUrl ? "grid-cols-2" : "grid-cols-1"}`}>
-          {note.samplePdfUrl && (
+        <div className={`grid gap-2.5 ${hasSafeSample ? "grid-cols-2" : "grid-cols-1"}`}>
+          {hasSafeSample && (
             <a
               href={note.samplePdfUrl}
               target="_blank"

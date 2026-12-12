@@ -24,11 +24,30 @@ export function saveOrderToLocal(orderEntry) {
 }
 
 export function triggerBrowserDownload(url) {
-  if (!url) return;
+  if (!url || !isSafeHttpUrl(url)) return;
   const link = document.createElement("a");
   link.href = url;
   link.rel = "noopener noreferrer";
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+}
+
+export function isSafeHttpUrl(url) {
+  if (!url || typeof url !== "string") return false;
+  const trimmed = url.trim();
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
+  return /^https?:\/\//i.test(trimmed);
+}
+
+export async function parseJsonSafe(res) {
+  const text = await res.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    return {
+      error: `Server returned an unexpected response (HTTP ${res.status}). Please try again.`,
+    };
+  }
 }

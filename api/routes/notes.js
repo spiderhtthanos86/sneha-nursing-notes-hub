@@ -29,14 +29,14 @@ router.get("/", async (req, res, next) => {
     }
 
     if (course && typeof course === "string" && course.trim() && course.trim().toLowerCase() !== "all") {
-      const courseRegex = new RegExp(escapeRegex(course.trim()), "i");
+      const courseRegex = new RegExp(escapeRegex(course.trim().slice(0, 100)), "i");
       andClauses.push({
         $or: [{ courseName: courseRegex }, { semesterOrExam: courseRegex }],
       });
     }
 
     if (semester && typeof semester === "string" && semester.trim() && semester.trim().toLowerCase() !== "all") {
-      const semRegex = new RegExp(escapeRegex(semester.trim()), "i");
+      const semRegex = new RegExp(escapeRegex(semester.trim().slice(0, 100)), "i");
       andClauses.push({
         $or: [{ semesterName: semRegex }, { semesterOrExam: semRegex }],
       });
@@ -44,13 +44,14 @@ router.get("/", async (req, res, next) => {
 
     if (subject && typeof subject === "string" && subject.trim() && subject.trim().toLowerCase() !== "all") {
       andClauses.push({
-        subject: new RegExp(`^${escapeRegex(subject.trim())}$`, "i"),
+        subject: new RegExp(`^${escapeRegex(subject.trim().slice(0, 100))}$`, "i"),
       });
     }
 
     if (search && typeof search === "string" && search.trim()) {
       const tokens = search
         .trim()
+        .slice(0, 150)
         .split(/\s+/)
         .filter(Boolean)
         .slice(0, 8);
@@ -118,7 +119,10 @@ router.get("/", async (req, res, next) => {
  */
 router.get("/:slug/sample", async (req, res, next) => {
   try {
-    const slug = String(req.params.slug || "").trim().toLowerCase();
+    const slug = String(req.params.slug || "").trim().toLowerCase().slice(0, 160);
+    if (!slug) {
+      return res.status(400).json({ error: "Invalid sample slug." });
+    }
     const note = await Note.findOne({ slug, isActive: true }).select("+sampleB2Key");
     if (!note) {
       return res.status(404).json({ error: "Sample preview not found." });
@@ -129,7 +133,11 @@ router.get("/:slug/sample", async (req, res, next) => {
       return res.redirect(302, signedUrl);
     }
 
-    if (note.samplePdfUrl && !note.samplePdfUrl.startsWith("/api/notes/")) {
+    if (
+      note.samplePdfUrl &&
+      !note.samplePdfUrl.startsWith("/api/notes/") &&
+      /^https:\/\//i.test(note.samplePdfUrl)
+    ) {
       return res.redirect(302, note.samplePdfUrl);
     }
 

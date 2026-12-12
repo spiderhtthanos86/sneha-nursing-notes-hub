@@ -13,7 +13,8 @@ const { sendInvoiceOnce } = require("../config/mailer");
 const { createRateLimiter } = require("../middleware/rateLimit");
 
 const router = express.Router();
-const createOrderLimiter = createRateLimiter({ windowMs: 60_000, max: 20 });
+const createOrderLimiter = createRateLimiter({ windowMs: 60_000, max: 12 });
+const verifyOrderLimiter = createRateLimiter({ windowMs: 60_000, max: 20 });
 const recoverOrderLimiter = createRateLimiter({ windowMs: 60_000, max: 15 });
 
 function normalizePhoneDigits(phone) {
@@ -44,13 +45,19 @@ router.post("/create", createOrderLimiter, async (req, res, next) => {
   try {
     const { noteId, buyerName, buyerEmail, buyerPhone } = req.body || {};
 
-    if (!noteId || !mongoose.Types.ObjectId.isValid(noteId)) {
-      return res.status(400).json({ error: "Please select a valid nursing note." });
+    if (
+      typeof noteId !== "string" ||
+      !mongoose.Types.ObjectId.isValid(noteId) ||
+      typeof buyerName !== "string" ||
+      typeof buyerEmail !== "string" ||
+      typeof buyerPhone !== "string"
+    ) {
+      return res.status(400).json({ error: "Please enter valid checkout details." });
     }
 
-    const cleanName = String(buyerName || "").trim();
-    const cleanEmail = String(buyerEmail || "").trim().toLowerCase();
-    const cleanPhone = String(buyerPhone || "").trim();
+    const cleanName = buyerName.trim();
+    const cleanEmail = buyerEmail.trim().toLowerCase();
+    const cleanPhone = buyerPhone.trim();
     const phoneDigits = normalizePhoneDigits(cleanPhone);
 
     if (cleanName.length < 2 || cleanName.length > 120) {
@@ -68,8 +75,11 @@ router.post("/create", createOrderLimiter, async (req, res, next) => {
       return res.status(404).json({ error: "Selected note was not found or is unavailable." });
     }
 
+    const amountPaise = Math.round(Number(note.priceInr) * 100);
+    if (!Number.isFinite(amountPaise) || amountPaise < 100) {
+      return res.status(400).json({ error: "Invalid note price configured." });
+    }
     const orderNumber = await generateUniqueOrderNumber();
-    const amountPaise = Math.round(note.priceInr * 100);
 
     const razorpay = getRazorpayClient();
     const razorpayOrder = await razorpay.orders.create({
@@ -114,29 +124,32 @@ router.post("/create", createOrderLimiter, async (req, res, next) => {
  * Verify Razorpay HMAC signature, mark order PAID, increment downloadCount,
  * and issue a 15-minute Backblaze B2 presigned download URL.
  */
-router.post("/verify", async (req, res, next) => {
+router.post("/verify", verifyOrderLimiter, async (req, res, next) => {
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
 
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    if (
+      typeof razorpay_order_id !== "string" ||
+      typeof razorpay_payment_id !== "string" ||
+      typeof razorpay_signature !== "string" ||
+      !razorpay_order_id.trim() ||
+      !razorpay_payment_id.trim() ||
+      !razorpay_signature.trim()
+    ) {
       return res.status(400).json({ error: "Missing Razorpay payment verification parameters." });
     }
 
     const isValid = verifyPaymentSignature(
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature
+      razorpay_order_id.trim(),
+      razorpay_payment_id.trim(),
+      razorpay_signature.trim()
     );
 
     if (!isValid) {
-      await Order.findOneAndUpdate(
-        { razorpayOrderId: razorpay_order_id, status: "PENDING" },
-        { status: "FAILED" }
-      );
       return res.status(400).json({ error: "Payment signature verification failed." });
     }
 
-    const existingOrder = await Order.findOne({ razorpayOrderId: razorpay_order_id });
+    const existingOrder = await Order.findOne({ razorpayOrderId: razorpay_order_id.trim() });
     if (!existingOrder) {
       return res.status(404).json({ error: "Order not found for this payment." });
     }
@@ -245,8 +258,15 @@ router.post("/recover", recoverOrderLimiter, async (req, res, next) => {
   try {
     const { orderNumber, identifier, buyerEmail, buyerPhone } = req.body || {};
 
-    const cleanOrderNumber = String(orderNumber || "").trim().toUpperCase();
-    const contactInput = String(identifier || buyerEmail || buyerPhone || "").trim();
+    const rawContact = identifier ?? buyerEmail ?? buyerPhone ?? "";
+    if (typeof orderNumber !== "string" || typeof rawContact !== "string") {
+      return res.status(400).json({
+        error: "Please enter a valid Order ID and Email or Phone number.",
+      });
+    }
+
+    const cleanOrderNumber = orderNumber.trim().toUpperCase().slice(0, 40);
+    const contactInput = rawContact.trim().slice(0, 160);
 
     if (!cleanOrderNumber || !contactInput) {
       return res.status(400).json({
@@ -332,7 +352,12 @@ router.post("/recover", recoverOrderLimiter, async (req, res, next) => {
 router.post("/find", recoverOrderLimiter, async (req, res, next) => {
   try {
     const { buyerEmail, buyerPhone } = req.body || {};
-    const cleanEmail = String(buyerEmail || "").trim().toLowerCase();
+    if (typeof buyerEmail !== "string" || typeof buyerPhone !== "string") {
+      return res.status(400).json({
+        error: "Please enter both the Email address and 10-digit Phone number used at checkout.",
+      });
+    }
+    const cleanEmail = buyerEmail.trim().toLowerCase().slice(0, 160);
     const phoneDigits = normalizePhoneDigits(buyerPhone);
 
     if (!isValidEmail(cleanEmail) || phoneDigits.length < 10) {

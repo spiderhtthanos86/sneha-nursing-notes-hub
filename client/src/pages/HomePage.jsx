@@ -17,6 +17,7 @@ import {
   formatMetadataLabel,
   getNoteTypeMeta,
 } from "../utils/noteTypes";
+import { isSafeHttpUrl, parseJsonSafe } from "../utils/storage";
 
 const GALLERY_ITEMS = [
   {
@@ -121,7 +122,7 @@ export default function HomePage() {
         const res = await fetch(`/api/notes?${params.toString()}`, {
           signal: controller.signal,
         });
-        const data = await res.json();
+        const data = await parseJsonSafe(res);
 
         if (!res.ok) {
           throw new Error(data.error || "Unable to load notes catalog.");
@@ -291,11 +292,17 @@ export default function HomePage() {
                     </h3>
                     <div className="mt-auto flex items-center justify-between text-[11px] text-medmuted">
                       <span>
-                        {new Date(video.publishedAt).toLocaleDateString("en-IN", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
+                        {video.publishedAt &&
+                        !Number.isNaN(Date.parse(video.publishedAt))
+                          ? new Date(video.publishedAt).toLocaleDateString(
+                              "en-IN",
+                              {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              }
+                            )
+                          : "Latest video"}
                       </span>
                       <span className="text-[#f12c40] font-bold">
                         Watch ↗
@@ -566,6 +573,8 @@ export default function HomePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {notes.map((note) => {
                 const typeMeta = getNoteTypeMeta(note.noteType);
+                const hasSafeSample = isSafeHttpUrl(note.samplePdfUrl);
+                const hasSafeCover = isSafeHttpUrl(note.coverImageUrl);
                 return (
                 <article
                   key={note._id || note.slug}
@@ -582,7 +591,7 @@ export default function HomePage() {
                         "radial-gradient(circle, #ffffff 0%, #e4f4ff 78%)",
                     }}
                   >
-                    {note.coverImageUrl ? (
+                    {hasSafeCover ? (
                       <img
                         src={note.coverImageUrl}
                         alt={note.title}
@@ -656,7 +665,7 @@ export default function HomePage() {
                         </span>
                       </div>
 
-                      {note.samplePdfUrl ? (
+                      {hasSafeSample ? (
                         <div className="space-y-2">
                           <div className="grid grid-cols-2 gap-2">
                             <button

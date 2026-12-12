@@ -47,9 +47,10 @@ function verifyPaymentSignature(razorpayOrderId, razorpayPaymentId, razorpaySign
 function verifyWebhookSignature(rawBody, signatureHeader) {
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
   if (!webhookSecret) {
-    throw new Error("RAZORPAY_WEBHOOK_SECRET is not configured.");
+    console.warn("RAZORPAY_WEBHOOK_SECRET is not configured.");
+    return false;
   }
-  if (!rawBody || !signatureHeader) {
+  if (!rawBody || typeof signatureHeader !== "string" || !signatureHeader) {
     return false;
   }
   const expected = crypto.createHmac("sha256", webhookSecret).update(rawBody).digest("hex");

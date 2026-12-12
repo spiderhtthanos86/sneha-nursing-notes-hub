@@ -25,6 +25,7 @@ import {
   formatMetadataLabel,
   getNoteTypeMeta,
 } from "../utils/noteTypes";
+import { parseJsonSafe } from "../utils/storage";
 
 const ADMIN_KEY_STORAGE = "sneha_admin_session_key_v1";
 
@@ -66,7 +67,7 @@ async function uploadFileDirectToStorage(file, folder, noteType, adminKey, onPro
     }),
   });
 
-  const data = await res.json();
+  const data = await parseJsonSafe(res);
   if (!res.ok) {
     throw new Error(data.error || "Could not prepare file upload.");
   }
@@ -149,7 +150,7 @@ export default function AdminPage() {
       const res = await fetch("/api/admin/notes", {
         headers: { "x-admin-key": keyToUse },
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) {
         throw new Error(data.error || "Invalid Admin Secret Key.");
       }
@@ -176,7 +177,7 @@ export default function AdminPage() {
       const res = await fetch("/api/admin/orders?status=PAID", {
         headers: { "x-admin-key": keyToUse },
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) {
         throw new Error(data.error || "Could not load student orders.");
       }
@@ -347,7 +348,7 @@ export default function AdminPage() {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) {
         throw new Error(data.error || "Failed to save note.");
       }
@@ -380,7 +381,7 @@ export default function AdminPage() {
         },
         body: JSON.stringify({ isActive: !note.isActive }),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data.error || "Update failed.");
       await fetchAdminNotes(adminKey);
     } catch (err) {
@@ -401,7 +402,7 @@ export default function AdminPage() {
         method: "DELETE",
         headers: { "x-admin-key": adminKey },
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data.error || "Delete failed.");
       setSuccessMsg(`Deleted "${note.title}" from catalog.`);
       if (editingId === note._id) resetForm();

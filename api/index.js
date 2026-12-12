@@ -16,6 +16,7 @@ const adminRoutes = require("./routes/admin");
 const youtubeRoutes = require("./routes/youtube");
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(
   helmet({
@@ -42,7 +43,7 @@ app.use(
 
 app.use(
   express.json({
-    limit: "1mb",
+    limit: "200kb",
     verify: (req, _res, buf) => {
       req.rawBody = buf;
     },

@@ -9,7 +9,11 @@ import {
   Loader2,
   Search,
 } from "lucide-react";
-import { getSavedOrders, triggerBrowserDownload } from "../utils/storage";
+import {
+  getSavedOrders,
+  parseJsonSafe,
+  triggerBrowserDownload,
+} from "../utils/storage";
 
 export default function RecoverOrderPage() {
   const [mode, setMode] = useState("orderId"); // "orderId" | "forgot"
@@ -39,7 +43,7 @@ export default function RecoverOrderPage() {
         identifier: contactValue.trim(),
       }),
     });
-    const data = await res.json();
+    const data = await parseJsonSafe(res);
     if (!res.ok) {
       throw new Error(data.error || "Unable to recover your order.");
     }
@@ -78,7 +82,7 @@ export default function RecoverOrderPage() {
           buyerPhone: lookupPhone.trim(),
         }),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) {
         throw new Error(data.error || "No matching paid orders found.");
       }

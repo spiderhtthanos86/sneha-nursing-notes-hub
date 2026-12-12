@@ -11,7 +11,11 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-import { saveOrderToLocal, triggerBrowserDownload } from "../utils/storage";
+import {
+  parseJsonSafe,
+  saveOrderToLocal,
+  triggerBrowserDownload,
+} from "../utils/storage";
 import { getNoteTypeMeta } from "../utils/noteTypes";
 import NoteMetaBadges from "./NoteMetaBadges";
 
@@ -70,7 +74,7 @@ export default function CheckoutModal({ note, onClose }) {
         }),
       });
 
-      const createData = await createRes.json();
+      const createData = await parseJsonSafe(createRes);
       if (!createRes.ok) {
         throw new Error(createData.error || "Unable to initiate order.");
       }
@@ -123,7 +127,7 @@ export default function CheckoutModal({ note, onClose }) {
               }),
             });
 
-            const verifyData = await verifyRes.json();
+            const verifyData = await parseJsonSafe(verifyRes);
             if (!verifyRes.ok) {
               throw new Error(
                 verifyData.error ||

@@ -7,9 +7,37 @@ const { createPresignedUploadUrl } = require("../config/b2");
 const { createRateLimiter } = require("../middleware/rateLimit");
 
 const router = express.Router();
-const adminLimiter = createRateLimiter({ windowMs: 60_000, max: 30 });
+const adminLimiter = createRateLimiter({ windowMs: 60_000, max: 60 });
+const failedAdminAuthBuckets = new Map();
+const MAX_FAILED_ADMIN_ATTEMPTS = 6;
+const FAILED_ADMIN_WINDOW_MS = 5 * 60_000;
 
 const VALID_NOTE_TYPES = new Set(["topic", "unit", "subject", "semester", "course"]);
+
+function getClientIp(req) {
+  const forwarded = req.headers["x-forwarded-for"];
+  return (
+    (Array.isArray(forwarded) ? forwarded[0] : String(forwarded || ""))
+      .split(",")[0]
+      .trim() ||
+    req.ip ||
+    "unknown"
+  );
+}
+
+function isSafeB2Key(key, prefix) {
+  return (
+    typeof key === "string" &&
+    key.startsWith(prefix) &&
+    !key.includes("..") &&
+    key.length <= 240
+  );
+}
+
+function isSafeAssetUrl(url) {
+  if (!url) return true;
+  return /^https:\/\//i.test(url) || (url.startsWith("/") && !url.startsWith("//"));
+}
 
 function isValidAdminKey(providedKey) {
   const expectedKey = process.env.ADMIN_SECRET_KEY;
@@ -28,10 +56,36 @@ function requireAdmin(req, res, next) {
   if (!process.env.ADMIN_SECRET_KEY) {
     return res.status(500).json({ error: "ADMIN_SECRET_KEY is not configured on the server." });
   }
+
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const failRecord = failedAdminAuthBuckets.get(ip);
+  if (
+    failRecord &&
+    now - failRecord.start < FAILED_ADMIN_WINDOW_MS &&
+    failRecord.count >= MAX_FAILED_ADMIN_ATTEMPTS
+  ) {
+    return res.status(429).json({
+      error: "Too many failed Admin Key attempts. Please wait 5 minutes before trying again.",
+    });
+  }
+
   const providedKey = req.headers["x-admin-key"];
   if (!isValidAdminKey(providedKey)) {
+    if (!failRecord || now - failRecord.start >= FAILED_ADMIN_WINDOW_MS) {
+      failedAdminAuthBuckets.set(ip, { start: now, count: 1 });
+      if (failedAdminAuthBuckets.size > 1000) {
+        for (const [k, v] of failedAdminAuthBuckets.entries()) {
+          if (now - v.start >= FAILED_ADMIN_WINDOW_MS) failedAdminAuthBuckets.delete(k);
+        }
+      }
+    } else {
+      failRecord.count += 1;
+    }
     return res.status(401).json({ error: "Unauthorized: invalid or missing Admin Secret Key." });
   }
+
+  failedAdminAuthBuckets.delete(ip);
   return next();
 }
 
@@ -196,17 +250,29 @@ router.post("/notes", async (req, res, next) => {
     }
 
     const cleanB2Key = String(b2FileKey).trim();
+    if (!isSafeB2Key(cleanB2Key, "notes/")) {
+      return res.status(400).json({ error: "Invalid paid notes file key." });
+    }
+
+    const cleanCoverUrl = coverImageUrl ? String(coverImageUrl).trim() : "";
+    const cleanSampleUrl = samplePdfUrl ? String(samplePdfUrl).trim() : "";
+    if (!isSafeAssetUrl(cleanCoverUrl) || !isSafeAssetUrl(cleanSampleUrl)) {
+      return res.status(400).json({ error: "Invalid cover or sample URL protocol." });
+    }
+
     const resolvedFormat =
       fileFormat === "zip" || cleanB2Key.toLowerCase().endsWith(".zip")
         ? "zip"
         : "pdf";
 
     const cleanSampleB2Key = sampleB2Key ? String(sampleB2Key).trim() : "";
+    if (cleanSampleB2Key && !isSafeB2Key(cleanSampleB2Key, "samples/")) {
+      return res.status(400).json({ error: "Invalid sample PDF file key." });
+    }
+
     const resolvedSampleUrl = cleanSampleB2Key
       ? `/api/notes/${finalSlug}/sample`
-      : samplePdfUrl
-        ? String(samplePdfUrl).trim()
-        : "";
+      : cleanSampleUrl;
 
     const created = await Note.create({
       title: String(title).trim(),
@@ -226,7 +292,7 @@ router.post("/notes", async (req, res, next) => {
       pageCount: parsedPages,
       priceInr: parsedPrice,
       fileFormat: resolvedFormat,
-      coverImageUrl: coverImageUrl ? String(coverImageUrl).trim() : "",
+      coverImageUrl: cleanCoverUrl,
       samplePdfUrl: resolvedSampleUrl,
       sampleB2Key: cleanSampleB2Key,
       icon: icon ? String(icon).trim() : "📘",
@@ -310,9 +376,19 @@ router.patch("/notes/:id", async (req, res, next) => {
       existing.priceInr = pr;
     }
     if (body.icon !== undefined) existing.icon = String(body.icon).trim() || "📘";
-    if (body.coverImageUrl !== undefined) existing.coverImageUrl = String(body.coverImageUrl).trim();
+    if (body.coverImageUrl !== undefined) {
+      const cleanCover = String(body.coverImageUrl).trim();
+      if (!isSafeAssetUrl(cleanCover)) {
+        return res.status(400).json({ error: "Invalid cover image URL protocol." });
+      }
+      existing.coverImageUrl = cleanCover;
+    }
     if (body.b2FileKey !== undefined && String(body.b2FileKey).trim()) {
-      existing.b2FileKey = String(body.b2FileKey).trim();
+      const nextB2Key = String(body.b2FileKey).trim();
+      if (!isSafeB2Key(nextB2Key, "notes/")) {
+        return res.status(400).json({ error: "Invalid paid notes file key." });
+      }
+      existing.b2FileKey = nextB2Key;
       existing.fileFormat = existing.b2FileKey.toLowerCase().endsWith(".zip")
         ? "zip"
         : "pdf";
@@ -321,13 +397,21 @@ router.patch("/notes/:id", async (req, res, next) => {
       existing.fileFormat = body.fileFormat;
     }
     if (body.sampleB2Key !== undefined) {
-      existing.sampleB2Key = String(body.sampleB2Key).trim();
+      const nextSampleKey = String(body.sampleB2Key).trim();
+      if (nextSampleKey && !isSafeB2Key(nextSampleKey, "samples/")) {
+        return res.status(400).json({ error: "Invalid sample PDF file key." });
+      }
+      existing.sampleB2Key = nextSampleKey;
       if (existing.sampleB2Key) {
         existing.samplePdfUrl = `/api/notes/${existing.slug}/sample`;
       }
     }
     if (body.samplePdfUrl !== undefined && !existing.sampleB2Key) {
-      existing.samplePdfUrl = String(body.samplePdfUrl).trim();
+      const nextSampleUrl = String(body.samplePdfUrl).trim();
+      if (!isSafeAssetUrl(nextSampleUrl)) {
+        return res.status(400).json({ error: "Invalid sample URL protocol." });
+      }
+      existing.samplePdfUrl = nextSampleUrl;
     }
     if (typeof body.isActive === "boolean") {
       existing.isActive = body.isActive;
