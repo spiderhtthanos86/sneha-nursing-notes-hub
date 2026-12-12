@@ -26,7 +26,7 @@ app.use(
 
 const allowedOrigins = (process.env.CLIENT_URL || "")
   .split(",")
-  .map((s) => s.trim())
+  .map((s) => s.trim().replace(/\/+$/, ""))
   .filter(Boolean);
 
 app.use(

@@ -255,14 +255,21 @@ export default function AdminPage() {
     const knownSubjects = matchedTerm
       ? [...matchedTerm.subjects, "All Subjects"]
       : ["All Subjects"];
+    const matchedSubject = knownSubjects.find(
+      (s) => s.toLowerCase() === String(note.subject || "").trim().toLowerCase()
+    );
 
     setEditingId(note._id);
     setForm({
       noteType: note.noteType || "subject",
       title: note.title || "",
-      courseName: note.courseName || "",
-      semesterName: note.semesterName || "",
-      subject: note.subject || "",
+      courseName: matchedCourse ? matchedCourse.name : note.courseName || "",
+      semesterName: matchedTerm
+        ? matchedTerm.name
+        : String(note.semesterName || "").trim().toLowerCase() === "all semesters"
+          ? "All Semesters"
+          : note.semesterName || "",
+      subject: matchedSubject || note.subject || "",
       unitName: note.unitName || "",
       topicName: note.topicName || "",
       priceInr: String(note.priceInr || ""),
@@ -278,17 +285,11 @@ export default function AdminPage() {
       course: Boolean(note.courseName && !matchedCourse),
       semester: Boolean(
         note.semesterName &&
-          note.semesterName !== "All Semesters" &&
+          String(note.semesterName).trim().toLowerCase() !== "all semesters" &&
           matchedCourse &&
           !matchedTerm
       ),
-      subject: Boolean(
-        note.subject &&
-          matchedTerm &&
-          !knownSubjects.some(
-            (s) => s.toLowerCase() === String(note.subject).toLowerCase()
-          )
-      ),
+      subject: Boolean(note.subject && matchedTerm && !matchedSubject),
     });
     setPaidFile(null);
     setSamplePdfFile(null);

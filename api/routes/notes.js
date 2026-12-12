@@ -24,20 +24,31 @@ const ROMAN_DIGIT_PAIRS = [
 function buildCourseRegex(courseInput) {
   const clean = courseInput.trim().slice(0, 100);
   const lower = clean.toLowerCase().replace(/[.\s]/g, "");
-  if (lower === "bscnursing") return /b\.?\s*sc\.?\s*nursing/i;
-  if (lower === "pbbbscnursing" || lower === "pbbscnursing") {
-    return /p\.?\s*b\.?\s*b\.?\s*sc\.?\s*nursing/i;
+  if (lower === "bscnursing") {
+    return /^b\.?\s*sc\.?\s*nursing(?:\s*·|$)/i;
   }
-  if (lower === "mscnursing") return /m\.?\s*sc\.?\s*nursing/i;
-  if (lower === "phdnursing") return /ph\.?\s*d\.?\s*nursing/i;
-  return new RegExp(escapeRegex(clean), "i");
+  if (lower === "pbbbscnursing" || lower === "pbbscnursing") {
+    return /^p\.?\s*b\.?\s*b\.?\s*sc\.?\s*nursing(?:\s*·|$)/i;
+  }
+  if (lower === "mscnursing") {
+    return /^m\.?\s*sc\.?\s*nursing(?:\s*·|$)/i;
+  }
+  if (lower === "phdnursing") {
+    return /^ph\.?\s*d\.?\s*nursing(?:\s*·|$)/i;
+  }
+  return new RegExp(`^${escapeRegex(clean)}(?:\\s*·|$)`, "i");
 }
 
 function buildSemesterClauses(semesterInput) {
   const clean = semesterInput.trim().slice(0, 100);
+  const exactSemNameRegex = new RegExp(`^${escapeRegex(clean)}$`, "i");
+  const boundSemOrExamRegex = new RegExp(
+    `(?:^|·\\s*)${escapeRegex(clean)}$`,
+    "i"
+  );
   const clauses = [
-    { semesterName: new RegExp(escapeRegex(clean), "i") },
-    { semesterOrExam: new RegExp(escapeRegex(clean), "i") },
+    { semesterName: exactSemNameRegex },
+    { semesterOrExam: boundSemOrExamRegex },
   ];
 
   const semMatch = clean.match(/^(?:semester|sem)\s+([ivx]+|\d+)$/i);
@@ -51,8 +62,18 @@ function buildSemesterClauses(semesterInput) {
   if (pair) {
     const [roman, digit] = pair;
     const prefix = yearMatch ? "year" : "(?:semester|sem)";
-    const altRegex = new RegExp(`^${prefix}\\s*(?:${roman}|${digit})$|^${digit}$`, "i");
-    clauses.push({ semesterName: altRegex }, { semesterOrExam: altRegex });
+    const altSemNameRegex = new RegExp(
+      `^(?:${prefix}\\s*(?:${roman}|${digit})|${digit})$`,
+      "i"
+    );
+    const altSemOrExamRegex = new RegExp(
+      `(?:^|·\\s*)(?:${prefix}\\s*(?:${roman}|${digit})|${digit})$`,
+      "i"
+    );
+    clauses.push(
+      { semesterName: altSemNameRegex },
+      { semesterOrExam: altSemOrExamRegex }
+    );
   }
 
   return clauses;
@@ -90,9 +111,14 @@ router.get("/", async (req, res, next) => {
     }
 
     if (subject && typeof subject === "string" && subject.trim() && subject.trim().toLowerCase() !== "all") {
-      const subjRegex = new RegExp(escapeRegex(subject.trim().slice(0, 100)), "i");
+      const cleanSubj = escapeRegex(subject.trim().slice(0, 100));
+      const exactSubjRegex = new RegExp(`^${cleanSubj}$`, "i");
+      const boundedTitleRegex = new RegExp(
+        `(?:^|\\b)${cleanSubj}(?=$|[^A-Za-z0-9])`,
+        "i"
+      );
       andClauses.push({
-        $or: [{ subject: subjRegex }, { title: subjRegex }],
+        $or: [{ subject: exactSubjRegex }, { title: boundedTitleRegex }],
       });
     }
 
