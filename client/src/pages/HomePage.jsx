@@ -13,24 +13,7 @@ import {
 } from "lucide-react";
 import CheckoutModal from "../components/CheckoutModal";
 import NoteDetailsModal from "../components/NoteDetailsModal";
-import {
-  COURSE_OPTIONS,
-  NOTE_TYPES,
-  SEMESTER_OPTIONS,
-  SUBJECT_OPTIONS,
-  getNoteTypeMeta,
-} from "../utils/noteTypes";
-
-const SUBJECT_PILLS = ["All", ...SUBJECT_OPTIONS.slice(0, 8)];
-
-const COURSES = [
-  "GNM / ANM",
-  "B.Sc Nursing",
-  "Post Basic B.Sc Nursing",
-  "M.Sc Nursing",
-  "NORCET Preparation",
-  "UP CNET Preparation",
-];
+import { NOTE_TYPES, getNoteTypeMeta } from "../utils/noteTypes";
 
 const GALLERY_ITEMS = [
   {
@@ -81,10 +64,11 @@ const FAQS = [
 
 export default function HomePage() {
   const [notes, setNotes] = useState([]);
+  const [availableCourses, setAvailableCourses] = useState([]);
+  const [availableSemesters, setAvailableSemesters] = useState([]);
   const [selectedNoteType, setSelectedNoteType] = useState("all");
   const [selectedCourse, setSelectedCourse] = useState("All");
   const [selectedSemester, setSelectedSemester] = useState("All");
-  const [selectedSubject, setSelectedSubject] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
@@ -96,14 +80,12 @@ export default function HomePage() {
     selectedNoteType !== "all" ||
     selectedCourse !== "All" ||
     selectedSemester !== "All" ||
-    selectedSubject !== "All" ||
     Boolean(searchQuery.trim());
 
   function resetAllFilters() {
     setSelectedNoteType("all");
     setSelectedCourse("All");
     setSelectedSemester("All");
-    setSelectedSubject("All");
     setSearchQuery("");
   }
 
@@ -126,7 +108,6 @@ export default function HomePage() {
         if (selectedNoteType !== "all") params.set("noteType", selectedNoteType);
         if (selectedCourse !== "All") params.set("course", selectedCourse);
         if (selectedSemester !== "All") params.set("semester", selectedSemester);
-        if (selectedSubject !== "All") params.set("subject", selectedSubject);
         if (searchQuery.trim()) params.set("search", searchQuery.trim());
 
         const res = await fetch(`/api/notes?${params.toString()}`, {
@@ -139,6 +120,14 @@ export default function HomePage() {
         }
 
         setNotes(Array.isArray(data.notes) ? data.notes : []);
+        if (data.facets) {
+          setAvailableCourses(
+            Array.isArray(data.facets.courses) ? data.facets.courses : []
+          );
+          setAvailableSemesters(
+            Array.isArray(data.facets.semesters) ? data.facets.semesters : []
+          );
+        }
       } catch (err) {
         if (err.name === "AbortError") return;
         setNotes([]);
@@ -152,13 +141,7 @@ export default function HomePage() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [
-    selectedNoteType,
-    selectedCourse,
-    selectedSemester,
-    selectedSubject,
-    searchQuery,
-  ]);
+  }, [selectedNoteType, selectedCourse, selectedSemester, searchQuery]);
 
   return (
     <>
@@ -463,16 +446,16 @@ export default function HomePage() {
             })}
           </div>
 
-          {/* Search Bar & Course / Semester Dropdowns */}
-          <div className="bg-white border border-[#dce9f5] rounded-xl p-3.5 sm:p-4 mb-5 shadow-[0_4px_14px_#173d5b08]">
-            <div className="grid grid-cols-1 md:grid-cols-[1.4fr_.8fr_.8fr] gap-3">
+          {/* Search Bar & Dynamic Course / Semester Filters */}
+          <div className="bg-white border border-[#dce9f5] rounded-xl p-3.5 sm:p-4 mb-6 shadow-[0_4px_14px_#173d5b08]">
+            <div className="grid grid-cols-1 md:grid-cols-[1.5fr_.75fr_.75fr] gap-3">
               <div className="relative">
                 <Search className="w-4 h-4 text-medmuted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search topic, unit, subject or semester (e.g. anatomy semester 1)..."
+                  placeholder="Search by type, course, semester, subject, unit or topic (e.g. anatomy semester 1)..."
                   className="w-full pl-10 pr-4 py-2.5 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[13px] focus:outline-none focus:border-medblue"
                 />
               </div>
@@ -483,8 +466,8 @@ export default function HomePage() {
                 aria-label="Filter by course"
                 className="w-full px-3 py-2.5 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[13px] font-bold text-navy focus:outline-none focus:border-medblue"
               >
-                <option value="All">All Courses (B.Sc / GNM / NORCET)</option>
-                {COURSE_OPTIONS.map((c) => (
+                <option value="All">All Courses</option>
+                {availableCourses.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -498,7 +481,7 @@ export default function HomePage() {
                 className="w-full px-3 py-2.5 border border-[#d5e3ef] bg-[#fbfdff] rounded-lg text-[13px] font-bold text-navy focus:outline-none focus:border-medblue"
               >
                 <option value="All">All Semesters / Years</option>
-                {SEMESTER_OPTIONS.map((sem) => (
+                {availableSemesters.map((sem) => (
                   <option key={sem} value={sem}>
                     {sem}
                   </option>
@@ -506,43 +489,21 @@ export default function HomePage() {
               </select>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 mt-3 pt-3 border-t border-[#edf4fa]">
-              <div className="flex flex-wrap gap-1.5">
-                {SUBJECT_PILLS.map((subject) => {
-                  const active = selectedSubject === subject;
-                  return (
-                    <button
-                      key={subject}
-                      type="button"
-                      onClick={() => setSelectedSubject(subject)}
-                      className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${
-                        active
-                          ? "bg-navy text-white border-navy"
-                          : "bg-white text-navy border-[#d5e3ef] hover:border-medblue hover:bg-[#eaf5ff]"
-                      }`}
-                    >
-                      {subject}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-3 text-[12px] font-bold text-medmuted ml-auto">
-                <span>
-                  {loading
-                    ? "Loading..."
-                    : `${notes.length} ${notes.length === 1 ? "note" : "notes"} found`}
-                </span>
-                {hasActiveFilter && (
-                  <button
-                    type="button"
-                    onClick={resetAllFilters}
-                    className="text-medpink hover:underline cursor-pointer"
-                  >
-                    Clear Filters
-                  </button>
-                )}
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 mt-3 pt-2.5 border-t border-[#edf4fa] text-[12px] font-bold text-medmuted">
+              <span>
+                {loading
+                  ? "Loading..."
+                  : `${notes.length} ${notes.length === 1 ? "note" : "notes"} found`}
+              </span>
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="text-medpink hover:underline cursor-pointer"
+                >
+                  Clear Filters
+                </button>
+              )}
             </div>
           </div>
 
@@ -648,9 +609,11 @@ export default function HomePage() {
                       <span className="bg-[#f2f8fd] text-medblue border border-[#dcebf7] px-2 py-0.5 rounded text-[10px] font-bold">
                         {note.subject}
                       </span>
-                      <span className="bg-[#fff5f8] text-medpink border border-[#fbd9e5] px-2 py-0.5 rounded text-[10px] font-bold">
-                        {note.semesterName || note.semesterOrExam}
-                      </span>
+                      {note.semesterName || note.semesterOrExam ? (
+                        <span className="bg-[#fff5f8] text-medpink border border-[#fbd9e5] px-2 py-0.5 rounded text-[10px] font-bold">
+                          {note.semesterName || note.semesterOrExam}
+                        </span>
+                      ) : null}
                     </div>
 
                     <h3 className="text-[15px] font-bold text-navy leading-snug mb-1.5">
@@ -752,14 +715,22 @@ export default function HomePage() {
           </div>
 
           <div className="flex gap-2.5 flex-wrap">
-            {COURSES.map((course) => (
-              <span
-                key={course}
-                className="px-4 py-3 border border-[#dce9f3] rounded-[9px] bg-[#f8fbfe] text-[12px] font-bold text-[#244d70]"
-              >
-                {course}
+            {availableCourses.length > 0 ? (
+              availableCourses.map((course) => (
+                <a
+                  key={course}
+                  href="#notes"
+                  onClick={() => setSelectedCourse(course)}
+                  className="px-4 py-3 border border-[#dce9f3] hover:border-medblue rounded-[9px] bg-[#f8fbfe] hover:bg-[#eaf4fb] text-[12px] font-bold text-[#244d70] transition-colors"
+                >
+                  {course}
+                </a>
+              ))
+            ) : (
+              <span className="px-4 py-3 border border-[#dce9f3] rounded-[9px] bg-[#f8fbfe] text-[12px] font-bold text-medmuted">
+                Courses added from Admin appear here automatically.
               </span>
-            ))}
+            )}
           </div>
         </div>
       </section>

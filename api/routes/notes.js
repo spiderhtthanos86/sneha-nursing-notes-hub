@@ -78,12 +78,33 @@ router.get("/", async (req, res, next) => {
 
     const filter = andClauses.length === 1 ? andClauses[0] : { $and: andClauses };
 
-    const notes = await Note.find(filter)
-      .select("-b2FileKey -sampleB2Key -__v")
-      .sort({ createdAt: -1 })
-      .lean();
+    const [notes, allActiveMeta] = await Promise.all([
+      Note.find(filter)
+        .select("-b2FileKey -sampleB2Key -__v")
+        .sort({ createdAt: -1 })
+        .lean(),
+      Note.find({ isActive: true })
+        .select("courseName semesterName -_id")
+        .lean(),
+    ]);
 
-    res.json({ notes });
+    const courses = [
+      ...new Set(
+        allActiveMeta
+          .map((n) => String(n.courseName || "").trim())
+          .filter(Boolean)
+      ),
+    ].sort((a, b) => a.localeCompare(b));
+
+    const semesters = [
+      ...new Set(
+        allActiveMeta
+          .map((n) => String(n.semesterName || "").trim())
+          .filter(Boolean)
+      ),
+    ].sort((a, b) => a.localeCompare(b));
+
+    res.json({ notes, facets: { courses, semesters } });
   } catch (err) {
     next(err);
   }

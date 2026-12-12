@@ -7,7 +7,8 @@ export const NOTE_TYPES = [
     defaultIcon: "📄",
     sectionHint: "Key Subtopics & Diagrams",
     sectionPlaceholder: "e.g. Structure of the Heart",
-    itemsPlaceholder: "4 Chambers & Heart Valves\nPericardium & Myocardial Layers\nLabeled Diagrams (INC Syllabus)",
+    itemsPlaceholder:
+      "4 Chambers & Heart Valves\nPericardium & Myocardial Layers\nLabeled Diagrams",
     badgeBg: "bg-[#e0f2fe]",
     badgeText: "text-[#0369a1]",
     badgeBorder: "border-[#bae6fd]",
@@ -22,7 +23,8 @@ export const NOTE_TYPES = [
     defaultIcon: "📘",
     sectionHint: "Topics Included in This Unit",
     sectionPlaceholder: "e.g. Unit 1: Cardiovascular System",
-    itemsPlaceholder: "Structure & Function of Heart\nCardiac Cycle & ECG Basics\nBlood Vessels & Blood Pressure",
+    itemsPlaceholder:
+      "Structure & Function of Heart\nCardiac Cycle & ECG Basics\nBlood Vessels & Blood Pressure",
     badgeBg: "bg-[#dcfce7]",
     badgeText: "text-[#15803d]",
     badgeBorder: "border-[#bbf7d0]",
@@ -37,7 +39,8 @@ export const NOTE_TYPES = [
     defaultIcon: "📚",
     sectionHint: "Units & Topics Included in This Subject",
     sectionPlaceholder: "e.g. Unit 1: Cell & Tissues",
-    itemsPlaceholder: "Cell Organelles & Transport\nEpithelial & Connective Tissues\nMuscle & Nervous Tissue",
+    itemsPlaceholder:
+      "Cell Organelles & Transport\nEpithelial & Connective Tissues\nMuscle & Nervous Tissue",
     badgeBg: "bg-[#ede9fe]",
     badgeText: "text-[#6d28d9]",
     badgeBorder: "border-[#ddd6fe]",
@@ -52,7 +55,8 @@ export const NOTE_TYPES = [
     defaultIcon: "🎓",
     sectionHint: "Subjects & Units Included in This Semester",
     sectionPlaceholder: "e.g. Anatomy & Physiology",
-    itemsPlaceholder: "All INC Syllabus Units (1 to 10)\nImportant University Questions\nHandwritten Diagrams & Charts",
+    itemsPlaceholder:
+      "All Syllabus Units (1 to 10)\nImportant University Questions\nHandwritten Diagrams & Charts",
     badgeBg: "bg-[#fef3c7]",
     badgeText: "text-[#b45309]",
     badgeBorder: "border-[#fde68a]",
@@ -67,7 +71,8 @@ export const NOTE_TYPES = [
     defaultIcon: "🏥",
     sectionHint: "Semesters & Subjects Included in This Course",
     sectionPlaceholder: "e.g. Semester 1 & 2 Bundle",
-    itemsPlaceholder: "Anatomy & Physiology\nApplied Sociology & Psychology\nNursing Foundations I & II",
+    itemsPlaceholder:
+      "Subject 1\nSubject 2\nSubject 3",
     badgeBg: "bg-[#fce7f3]",
     badgeText: "text-[#be185d]",
     badgeBorder: "border-[#fbcfe8]",
@@ -81,47 +86,8 @@ export const NOTE_TYPE_MAP = Object.fromEntries(
 );
 
 export function getNoteTypeMeta(noteType) {
-  return NOTE_TYPE_MAP[String(noteType || "subject").toLowerCase()] || NOTE_TYPE_MAP.subject;
+  return (
+    NOTE_TYPE_MAP[String(noteType || "subject").toLowerCase()] ||
+    NOTE_TYPE_MAP.subject
+  );
 }
-
-export const COURSE_OPTIONS = [
-  "B.Sc. Nursing",
-  "GNM",
-  "ANM",
-  "Post Basic B.Sc. Nursing",
-  "M.Sc. Nursing",
-  "NORCET",
-  "UP CNET",
-];
-
-export const SEMESTER_OPTIONS = [
-  "Semester 1",
-  "Semester 2",
-  "Semester 3",
-  "Semester 4",
-  "Semester 5",
-  "Semester 6",
-  "Semester 7",
-  "Semester 8",
-  "1st Year",
-  "2nd Year",
-  "3rd Year",
-  "4th Year",
-  "All Semesters",
-];
-
-export const SUBJECT_OPTIONS = [
-  "Anatomy & Physiology",
-  "Medical-Surgical Nursing",
-  "Pharmacology",
-  "OBG",
-  "Pediatrics",
-  "Community Health",
-  "Microbiology",
-  "Fundamentals of Nursing",
-  "Biochemistry & Nutrition",
-  "Psychology & Sociology",
-  "Mental Health Nursing",
-  "Nursing Research & Statistics",
-  "All Subjects",
-];

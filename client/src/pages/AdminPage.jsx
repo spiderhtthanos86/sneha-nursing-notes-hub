@@ -23,13 +23,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import {
-  COURSE_OPTIONS,
-  NOTE_TYPES,
-  SEMESTER_OPTIONS,
-  SUBJECT_OPTIONS,
-  getNoteTypeMeta,
-} from "../utils/noteTypes";
+import { NOTE_TYPES, getNoteTypeMeta } from "../utils/noteTypes";
 
 const ADMIN_KEY_STORAGE = "sneha_admin_session_key_v1";
 
@@ -40,9 +34,9 @@ const EMPTY_SECTION = { title: "", itemsText: "" };
 const EMPTY_FORM = {
   noteType: "subject",
   title: "",
-  courseName: "B.Sc. Nursing",
-  semesterName: "Semester 1",
-  subject: "Anatomy & Physiology",
+  courseName: "",
+  semesterName: "",
+  subject: "",
   unitName: "",
   topicName: "",
   priceInr: "151",
@@ -245,15 +239,6 @@ export default function AdminPage() {
       noteType: newType,
       priceInr: editingId ? prev.priceInr : String(meta.defaultPrice),
       icon: editingId ? prev.icon : meta.defaultIcon,
-      subject:
-        (newType === "semester" || newType === "course") &&
-        prev.subject === "Anatomy & Physiology"
-          ? "All Subjects"
-          : newType !== "semester" &&
-              newType !== "course" &&
-              prev.subject === "All Subjects"
-            ? "Anatomy & Physiology"
-            : prev.subject,
     }));
   }
 
@@ -296,9 +281,9 @@ export default function AdminPage() {
     setForm({
       noteType: note.noteType || "subject",
       title: note.title || "",
-      courseName: note.courseName || "B.Sc. Nursing",
+      courseName: note.courseName || "",
       semesterName: note.semesterName || "",
-      subject: note.subject || "Anatomy & Physiology",
+      subject: note.subject || "",
       unitName: note.unitName || "",
       topicName: note.topicName || "",
       priceInr: String(note.priceInr || ""),
@@ -878,129 +863,50 @@ export default function AdminPage() {
 
                         <div>
                           <label className="block text-[12px] font-bold text-navy mb-1">
-                            Course *
+                            Course (enter any course name)
                           </label>
-                          <select
-                            value={
-                              COURSE_OPTIONS.includes(form.courseName)
-                                ? form.courseName
-                                : "__custom"
+                          <input
+                            type="text"
+                            value={form.courseName}
+                            onChange={(e) =>
+                              setForm({ ...form, courseName: e.target.value })
                             }
-                            onChange={(e) => {
-                              if (e.target.value === "__custom") {
-                                setForm({ ...form, courseName: "" });
-                              } else {
-                                setForm({ ...form, courseName: e.target.value });
-                              }
-                            }}
-                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] bg-white focus:outline-none focus:border-medblue"
-                          >
-                            {COURSE_OPTIONS.map((c) => (
-                              <option key={c} value={c}>
-                                {c}
-                              </option>
-                            ))}
-                            <option value="__custom">Other Course</option>
-                          </select>
-                          {!COURSE_OPTIONS.includes(form.courseName) && (
-                            <input
-                              type="text"
-                              required
-                              value={form.courseName}
-                              onChange={(e) =>
-                                setForm({ ...form, courseName: e.target.value })
-                              }
-                              placeholder="Type course name"
-                              className="mt-2 w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px]"
-                            />
-                          )}
+                            placeholder="Enter any course name (e.g. B.Sc. Nursing, GNM...)"
+                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                          />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                         <div>
                           <label className="block text-[12px] font-bold text-navy mb-1">
-                            Semester / Year *
+                            Semester / Year
                           </label>
-                          <select
-                            value={
-                              SEMESTER_OPTIONS.includes(form.semesterName)
-                                ? form.semesterName
-                                : "__custom"
+                          <input
+                            type="text"
+                            value={form.semesterName}
+                            onChange={(e) =>
+                              setForm({ ...form, semesterName: e.target.value })
                             }
-                            onChange={(e) => {
-                              if (e.target.value === "__custom") {
-                                setForm({ ...form, semesterName: "" });
-                              } else {
-                                setForm({
-                                  ...form,
-                                  semesterName: e.target.value,
-                                });
-                              }
-                            }}
-                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] bg-white focus:outline-none focus:border-medblue"
-                          >
-                            {SEMESTER_OPTIONS.map((s) => (
-                              <option key={s} value={s}>
-                                {s}
-                              </option>
-                            ))}
-                            <option value="__custom">Other</option>
-                          </select>
-                          {!SEMESTER_OPTIONS.includes(form.semesterName) && (
-                            <input
-                              type="text"
-                              value={form.semesterName}
-                              onChange={(e) =>
-                                setForm({
-                                  ...form,
-                                  semesterName: e.target.value,
-                                })
-                              }
-                              placeholder="e.g. Semester 1"
-                              className="mt-2 w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[13px]"
-                            />
-                          )}
+                            placeholder="e.g. Semester 1, 2nd Year"
+                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                          />
                         </div>
 
                         <div>
                           <label className="block text-[12px] font-bold text-navy mb-1">
                             Subject *
                           </label>
-                          <select
-                            value={
-                              SUBJECT_OPTIONS.includes(form.subject)
-                                ? form.subject
-                                : "__custom"
+                          <input
+                            type="text"
+                            required
+                            value={form.subject}
+                            onChange={(e) =>
+                              setForm({ ...form, subject: e.target.value })
                             }
-                            onChange={(e) => {
-                              if (e.target.value === "__custom") {
-                                setForm({ ...form, subject: "" });
-                              } else {
-                                setForm({ ...form, subject: e.target.value });
-                              }
-                            }}
-                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] bg-white focus:outline-none focus:border-medblue"
-                          >
-                            {SUBJECT_OPTIONS.map((subj) => (
-                              <option key={subj} value={subj}>
-                                {subj}
-                              </option>
-                            ))}
-                            <option value="__custom">Other Subject</option>
-                          </select>
-                          {!SUBJECT_OPTIONS.includes(form.subject) && (
-                            <input
-                              type="text"
-                              required
-                              value={form.subject}
-                              onChange={(e) =>
-                                setForm({ ...form, subject: e.target.value })
-                              }
-                              placeholder="Type custom subject"
-                              className="mt-2 w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[13px]"
-                            />
-                          )}
+                            placeholder="e.g. Anatomy, All Subjects"
+                            className="w-full px-3.5 py-2.5 border border-[#d5e3ef] rounded-lg text-[14px] focus:outline-none focus:border-medblue"
+                          />
                         </div>
 
                         <div>

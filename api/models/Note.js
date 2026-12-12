@@ -38,7 +38,7 @@ const noteSchema = new mongoose.Schema(
     },
     courseName: {
       type: String,
-      default: "B.Sc. Nursing",
+      default: "",
       trim: true,
       index: true,
     },
@@ -66,7 +66,7 @@ const noteSchema = new mongoose.Schema(
     },
     semesterOrExam: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
     },
     description: {

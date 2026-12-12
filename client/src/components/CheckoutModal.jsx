@@ -226,9 +226,11 @@ export default function CheckoutModal({ note, onClose }) {
               >
                 {typeMeta.shortLabel}
               </span>
-              <span className="bg-[#eaf5ff] text-medblue font-bold px-2.5 py-0.5 rounded-full">
-                {note.semesterOrExam}
-              </span>
+              {note.semesterOrExam && (
+                <span className="bg-[#eaf5ff] text-medblue font-bold px-2.5 py-0.5 rounded-full">
+                  {note.semesterOrExam}
+                </span>
+              )}
               <span className="bg-[#f4f8fc] text-navy font-bold px-2.5 py-0.5 rounded-full">
                 {note.pageCount} Pages · {note.fileFormat === "zip" ? "ZIP" : "PDF"}
               </span>

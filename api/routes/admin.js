@@ -81,7 +81,7 @@ function buildSemesterOrExamLabel({ semesterOrExam, courseName, semesterName }) 
   const parts = [courseName, semesterName]
     .map((v) => String(v || "").trim())
     .filter(Boolean);
-  return parts.join(" · ") || "B.Sc. Nursing / GNM";
+  return parts.join(" · ") || "";
 }
 
 router.use(adminLimiter, requireAdmin);
@@ -173,7 +173,7 @@ router.post("/notes", async (req, res, next) => {
       title,
       slug,
       noteType = "subject",
-      courseName = "B.Sc. Nursing",
+      courseName = "",
       semesterName = "",
       subject,
       unitName = "",
@@ -254,7 +254,7 @@ router.post("/notes", async (req, res, next) => {
       title: String(title).trim(),
       slug: finalSlug,
       noteType: cleanType,
-      courseName: String(courseName || "B.Sc. Nursing").trim(),
+      courseName: String(courseName || "").trim(),
       semesterName: String(semesterName || "").trim(),
       subject: String(subject).trim(),
       unitName: String(unitName || "").trim(),
