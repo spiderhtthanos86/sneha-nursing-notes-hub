@@ -73,4 +73,7 @@ const orderSchema = new mongoose.Schema({
   },
 });
 
+orderSchema.index({ buyerEmail: 1, status: 1, createdAt: -1 });
+orderSchema.index({ status: 1, createdAt: -1 });
+
 module.exports = mongoose.models.Order || mongoose.model("Order", orderSchema);

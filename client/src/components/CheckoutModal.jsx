@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-import { saveOrderToLocal } from "../utils/storage";
+import { saveOrderToLocal, triggerBrowserDownload } from "../utils/storage";
 import { getNoteTypeMeta } from "../utils/noteTypes";
 import NoteMetaBadges from "./NoteMetaBadges";
 
@@ -145,12 +145,7 @@ export default function CheckoutModal({ note, onClose }) {
             setLoading(false);
 
             if (verifyData.downloadUrl) {
-              const link = document.createElement("a");
-              link.href = verifyData.downloadUrl;
-              link.rel = "noopener noreferrer";
-              document.body.appendChild(link);
-              link.click();
-              document.body.removeChild(link);
+              triggerBrowserDownload(verifyData.downloadUrl);
             }
           } catch (verifyErr) {
             setError(verifyErr.message);

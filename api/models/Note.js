@@ -112,4 +112,6 @@ const noteSchema = new mongoose.Schema(
   }
 );
 
+noteSchema.index({ isActive: 1, createdAt: -1 });
+
 module.exports = mongoose.models.Note || mongoose.model("Note", noteSchema);

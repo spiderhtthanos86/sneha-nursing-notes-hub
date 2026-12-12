@@ -1,9 +1,10 @@
-const buckets = new Map();
-
 /**
  * Lightweight per-IP sliding-window rate limiter to protect checkout/recovery endpoints.
+ * Each limiter instance maintains its own isolated bucket map.
  */
 function createRateLimiter({ windowMs = 60_000, max = 20, message } = {}) {
+  const buckets = new Map();
+
   return function rateLimiter(req, res, next) {
     const forwarded = req.headers["x-forwarded-for"];
     const ip = (Array.isArray(forwarded) ? forwarded[0] : String(forwarded || ""))

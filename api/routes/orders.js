@@ -141,6 +141,11 @@ router.post("/verify", async (req, res, next) => {
       return res.status(404).json({ error: "Order not found for this payment." });
     }
 
+    const note = await Note.findById(existingOrder.noteId).select("+b2FileKey");
+    if (!note) {
+      return res.status(404).json({ error: "Associated note file was not found." });
+    }
+
     const updatedOrder = await Order.findOneAndUpdate(
       {
         _id: existingOrder._id,
@@ -163,13 +168,10 @@ router.post("/verify", async (req, res, next) => {
       });
     }
 
-    const note = await Note.findById(updatedOrder.noteId).select("+b2FileKey");
-    if (!note) {
-      return res.status(404).json({ error: "Associated note file was not found." });
-    }
-
-    const downloadUrl = await createPresignedPdfUrl(note.b2FileKey, note.slug || note.title);
-    const invoiceResult = await sendInvoiceOnce(updatedOrder._id);
+    const [downloadUrl, invoiceResult] = await Promise.all([
+      createPresignedPdfUrl(note.b2FileKey, note.slug || note.title),
+      sendInvoiceOnce(updatedOrder._id, note),
+    ]);
 
     return res.json({
       success: true,
@@ -302,8 +304,10 @@ router.post("/recover", recoverOrderLimiter, async (req, res, next) => {
       return res.status(404).json({ error: "Associated PDF note was not found." });
     }
 
-    const downloadUrl = await createPresignedPdfUrl(note.b2FileKey, note.slug || note.title);
-    const invoiceResult = await sendInvoiceOnce(updatedOrder._id);
+    const [downloadUrl, invoiceResult] = await Promise.all([
+      createPresignedPdfUrl(note.b2FileKey, note.slug || note.title),
+      sendInvoiceOnce(updatedOrder._id, note),
+    ]);
 
     return res.json({
       success: true,

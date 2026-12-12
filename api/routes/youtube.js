@@ -63,6 +63,7 @@ router.get("/", async (_req, res) => {
     )}`;
     const response = await fetch(feedUrl, {
       headers: { "User-Agent": "SnehaNursingNotesHub/1.0" },
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!response.ok) {

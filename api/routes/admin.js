@@ -116,7 +116,7 @@ router.post("/upload-url", async (req, res, next) => {
     const finalContentType = isZip ? "application/zip" : "application/pdf";
     const baseName =
       slugify(filename.replace(/\.(pdf|zip)$/i, "")) || "nursing-note";
-    const stamp = Date.now();
+    const stamp = `${Date.now()}-${crypto.randomBytes(2).toString("hex")}`;
     const prefix = isSample ? `samples/${cleanType}` : `notes/${cleanType}`;
     const fileKey = `${prefix}/${stamp}-${baseName}.${ext}`;
 
@@ -258,7 +258,11 @@ router.patch("/notes/:id", async (req, res, next) => {
     }
 
     const body = req.body || {};
-    if (body.title !== undefined) existing.title = String(body.title).trim();
+    if (body.title !== undefined) {
+      const cleanTitle = String(body.title).trim();
+      if (!cleanTitle) return res.status(400).json({ error: "Title cannot be empty." });
+      existing.title = cleanTitle;
+    }
     if (body.noteType !== undefined) {
       const cleanType = String(body.noteType).trim().toLowerCase();
       if (!VALID_NOTE_TYPES.has(cleanType)) {
@@ -268,7 +272,11 @@ router.patch("/notes/:id", async (req, res, next) => {
     }
     if (body.courseName !== undefined) existing.courseName = String(body.courseName).trim();
     if (body.semesterName !== undefined) existing.semesterName = String(body.semesterName).trim();
-    if (body.subject !== undefined) existing.subject = String(body.subject).trim();
+    if (body.subject !== undefined) {
+      const cleanSubject = String(body.subject).trim();
+      if (!cleanSubject) return res.status(400).json({ error: "Subject cannot be empty." });
+      existing.subject = cleanSubject;
+    }
     if (body.unitName !== undefined) existing.unitName = String(body.unitName).trim();
     if (body.topicName !== undefined) existing.topicName = String(body.topicName).trim();
     if (
@@ -282,7 +290,11 @@ router.patch("/notes/:id", async (req, res, next) => {
         semesterName: existing.semesterName,
       });
     }
-    if (body.description !== undefined) existing.description = String(body.description).trim();
+    if (body.description !== undefined) {
+      const cleanDesc = String(body.description).trim();
+      if (!cleanDesc) return res.status(400).json({ error: "Description cannot be empty." });
+      existing.description = cleanDesc;
+    }
     if (body.pageCount !== undefined) {
       const p = Number(body.pageCount);
       if (!Number.isFinite(p) || p < 1) {
@@ -358,6 +370,7 @@ router.get("/orders", async (req, res, next) => {
     const filter = statusParam === "ALL" ? {} : { status: "PAID" };
 
     const orders = await Order.find(filter)
+      .select("-razorpaySignature -razorpayOrderId -__v")
       .populate("noteId", "title subject semesterOrExam noteType")
       .sort({ createdAt: -1 })
       .limit(250)

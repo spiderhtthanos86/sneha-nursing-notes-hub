@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Eye,
@@ -78,6 +78,7 @@ export default function HomePage() {
   const [selectedNote, setSelectedNote] = useState(null);
   const [detailsNote, setDetailsNote] = useState(null);
   const [youtubeVideos, setYoutubeVideos] = useState([]);
+  const prevSearchRef = useRef(searchQuery);
 
   const hasActiveFilter =
     selectedNoteType !== "all" ||
@@ -103,6 +104,10 @@ export default function HomePage() {
 
   useEffect(() => {
     const controller = new AbortController();
+    const searchChanged = prevSearchRef.current !== searchQuery;
+    prevSearchRef.current = searchQuery;
+    const delayMs = searchChanged ? 220 : 0;
+
     const timer = setTimeout(async () => {
       setLoading(true);
       setFetchError("");
@@ -136,9 +141,11 @@ export default function HomePage() {
         setNotes([]);
         setFetchError(err.message || "Unable to load notes catalog.");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
-    }, 180);
+    }, delayMs);
 
     return () => {
       clearTimeout(timer);

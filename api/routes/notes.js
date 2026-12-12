@@ -73,33 +73,38 @@ router.get("/", async (req, res, next) => {
       }
     }
 
-    const filter = andClauses.length === 1 ? andClauses[0] : { $and: andClauses };
+    const isUnfiltered = andClauses.length === 1;
+    const filter = isUnfiltered ? andClauses[0] : { $and: andClauses };
 
     const [notes, allActiveMeta] = await Promise.all([
       Note.find(filter)
         .select("-b2FileKey -sampleB2Key -__v")
         .sort({ createdAt: -1 })
         .lean(),
-      Note.find({ isActive: true })
-        .select("courseName semesterName -_id")
-        .lean(),
+      isUnfiltered
+        ? Promise.resolve(null)
+        : Note.find({ isActive: true })
+            .select("courseName semesterName -_id")
+            .lean(),
     ]);
+
+    const facetSource = allActiveMeta || notes;
 
     const courses = [
       ...new Set(
-        allActiveMeta
+        facetSource
           .map((n) => String(n.courseName || "").trim())
           .filter(Boolean)
       ),
-    ].sort((a, b) => a.localeCompare(b));
+    ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
 
     const semesters = [
       ...new Set(
-        allActiveMeta
+        facetSource
           .map((n) => String(n.semesterName || "").trim())
           .filter(Boolean)
       ),
-    ].sort((a, b) => a.localeCompare(b));
+    ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
 
     res.json({ notes, facets: { courses, semesters } });
   } catch (err) {

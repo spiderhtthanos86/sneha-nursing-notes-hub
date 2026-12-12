@@ -9,7 +9,7 @@ import {
   Loader2,
   Search,
 } from "lucide-react";
-import { getSavedOrders } from "../utils/storage";
+import { getSavedOrders, triggerBrowserDownload } from "../utils/storage";
 
 export default function RecoverOrderPage() {
   const [mode, setMode] = useState("orderId"); // "orderId" | "forgot"
@@ -109,12 +109,7 @@ export default function RecoverOrderPage() {
         )
       );
       if (data.downloadUrl) {
-        const link = document.createElement("a");
-        link.href = data.downloadUrl;
-        link.rel = "noopener noreferrer";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        triggerBrowserDownload(data.downloadUrl);
       }
     } catch (err) {
       setError(err.message);

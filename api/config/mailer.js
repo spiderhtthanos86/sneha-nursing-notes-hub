@@ -134,7 +134,7 @@ function buildInvoiceHtml(order, note) {
  * Send the order invoice email at most once per paid order.
  * Safe no-op if GMAIL_USER / GMAIL_APP_PASSWORD are not configured yet.
  */
-async function sendInvoiceOnce(orderId) {
+async function sendInvoiceOnce(orderId, prefetchedNote = null) {
   const smtp = getTransporter();
   if (!smtp) {
     return { sent: false, reason: "Email credentials not configured" };
@@ -151,7 +151,7 @@ async function sendInvoiceOnce(orderId) {
   }
 
   try {
-    const note = await Note.findById(claimedOrder.noteId).lean();
+    const note = prefetchedNote || (await Note.findById(claimedOrder.noteId).lean());
     const sender = (process.env.GMAIL_USER || "").trim();
 
     await smtp.sendMail({
