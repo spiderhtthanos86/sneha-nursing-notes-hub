@@ -67,9 +67,9 @@ const UserManagement = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-6">
-      <h2 className="text-2xl font-bold mb-6">User Management</h2>
-      {loading && <p className="mb-4">Loading...</p>}
+    <div className="max-w-7xl mx-auto">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">User Management</h2>
+      {loading && <p className="mb-4 text-gray-500">Loading...</p>}
       {error && (
         <p className="mb-4 text-red-500">
           Error: {typeof error === "string" ? error : error.message || "Request failed"}
@@ -77,89 +77,91 @@ const UserManagement = () => {
       )}
 
       {/* Add new user form */}
-      <div className="p-6 border rounded-lg mb-6 bg-white">
-        <h3 className="text-lg font-bold mb-4">Add New User</h3>
-        <form onSubmit={handleSubmit}>
-          <div className="mb-4">
-            <label className="block text-gray-700 mb-1">Name</label>
+      <div className="p-5 sm:p-6 border border-gray-100 rounded-2xl shadow-xs mb-6 bg-white">
+        <h3 className="text-lg font-bold text-gray-900 mb-4">Add New User</h3>
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">Name</label>
             <input
               type="text"
               name="name"
               value={formData.name}
               onChange={handleChange}
-              className="w-full p-2 border rounded"
+              className="w-full p-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900"
               required
             />
           </div>
-          <div className="mb-4">
-            <label className="block text-gray-700 mb-1">Email</label>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">Email</label>
             <input
               type="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
-              className="w-full p-2 border rounded"
+              className="w-full p-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900"
               required
             />
           </div>
-          <div className="mb-4">
-            <label className="block text-gray-700 mb-1">Password</label>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">Password</label>
             <input
               type="password"
               name="password"
               minLength={6}
               value={formData.password}
               onChange={handleChange}
-              className="w-full p-2 border rounded"
+              className="w-full p-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900"
               required
             />
           </div>
-          <div className="mb-4">
-            <label className="block text-gray-700 mb-1">Role</label>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">Role</label>
             <select
               name="role"
               value={formData.role}
               onChange={handleChange}
-              className="w-full p-2 border rounded"
+              className="w-full p-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900"
             >
               <option value="customer">Customer</option>
               <option value="admin">Admin</option>
             </select>
           </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="bg-green-600 text-white py-2 px-4 rounded hover:bg-green-700 disabled:opacity-50"
-          >
-            Add User
-          </button>
+          <div className="sm:col-span-2">
+            <button
+              type="submit"
+              disabled={loading}
+              className="bg-emerald-600 text-white py-2.5 px-6 rounded-xl font-semibold hover:bg-emerald-700 transition disabled:opacity-50 cursor-pointer"
+            >
+              Add User
+            </button>
+          </div>
         </form>
       </div>
 
       {/* User list */}
-      <div className="overflow-x-auto shadow-md sm:rounded-lg">
-        <table className="min-w-full text-left text-gray-500">
-          <thead className="bg-gray-100 text-xs uppercase text-gray-700">
+      <div className="bg-white border border-gray-100 shadow-xs rounded-2xl overflow-x-auto">
+        <table className="min-w-full text-left text-gray-600 text-sm">
+          <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
             <tr>
-              <th className="py-3 px-4">Name</th>
-              <th className="py-3 px-4">Email</th>
-              <th className="py-3 px-4">Role</th>
-              <th className="py-3 px-4">Actions</th>
+              <th className="py-3.5 px-4">Name</th>
+              <th className="py-3.5 px-4">Email</th>
+              <th className="py-3.5 px-4">Role</th>
+              <th className="py-3.5 px-4">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-gray-100">
             {users.map((u) => {
               const isSelf = u._id === currentUser?._id;
               return (
-                <tr key={u._id} className="border-b hover:bg-gray-50">
-                  <td className="p-4 font-medium text-gray-900 whitespace-nowrap">
+                <tr key={u._id} className="hover:bg-gray-50 transition">
+                  <td className="p-4 font-semibold text-gray-900 whitespace-nowrap">
                     {u.name}
                   </td>
-                  <td className="p-4">{u.email}</td>
+                  <td className="p-4 whitespace-nowrap">{u.email}</td>
                   <td className="p-4">
                     <select
                       value={u.role}
-                      className="p-2 border rounded"
+                      className="p-2 border border-gray-300 rounded-lg text-sm"
                       onChange={(e) => handleRoleChange(u._id, e.target.value)}
                     >
                       <option value="customer">Customer</option>
@@ -172,7 +174,7 @@ const UserManagement = () => {
                       disabled={isSelf}
                       title={isSelf ? "Cannot delete your own account" : undefined}
                       onClick={() => handleDeleteUser(u._id)}
-                      className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="bg-red-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     >
                       Delete
                     </button>

@@ -17,7 +17,7 @@ const NewArrivals = () => {
     const fetchNewArrivals = async () => {
       try {
         const response = await api.get("/api/products/new-arrivals");
-        setNewArrivals(response.data);
+        setNewArrivals(Array.isArray(response.data) ? response.data : []);
       } catch (error) {
         console.error(error);
       }
@@ -43,7 +43,7 @@ const NewArrivals = () => {
   };
 
   const scroll = (direction) => {
-    const scrollAmount = direction === "left" ? -300 : 300;
+    const scrollAmount = direction === "left" ? -320 : 320;
     scrollRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
   };
 
@@ -52,7 +52,7 @@ const NewArrivals = () => {
     if (container) {
       const leftScroll = container.scrollLeft;
       const rightScrollable =
-        container.scrollWidth > leftScroll + container.clientWidth + 1;
+        container.scrollWidth > leftScroll + container.clientWidth + 2;
       setCanScrollLeft(leftScroll > 0);
       setCanScrollRight(rightScrollable);
     }
@@ -68,90 +68,103 @@ const NewArrivals = () => {
   }, [newArrivals]);
 
   return (
-    <section className="py-16 px-4 lg:px-0">
-      <div className="container mx-auto text-center mb-10 relative">
-        <h2 className="text-3xl font-bold mb-4">Explore New Arrivals</h2>
-        <p className="text-lg text-gray-600 mb-8">
-          Discover the latest styles straight off the runway, freshly added to
-          keep your wardrobe on the cutting edge of fashion.
-        </p>
+    <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto">
+        <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500 mb-2">
+            Just Dropped
+          </p>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mb-3">
+            Explore New Arrivals
+          </h2>
+          <p className="text-sm sm:text-base text-gray-600">
+            Discover the latest styles freshly added to keep your wardrobe
+            effortlessly sharp.
+          </p>
+        </div>
+
         {/* Scroll buttons */}
-        <div className="absolute right-0 bottom-[-30px] flex space-x-2">
+        <div className="flex justify-end gap-2 mb-4">
           <button
+            type="button"
             onClick={() => scroll("left")}
             disabled={!canScrollLeft}
             aria-label="Scroll left"
-            className={`p-2 rounded border ${
+            className={`p-2.5 rounded-full border transition cursor-pointer ${
               canScrollLeft
-                ? "bg-white text-black"
-                : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                ? "bg-white border-gray-300 text-gray-900 hover:bg-gray-100"
+                : "bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed"
             }`}
           >
-            <FiChevronLeft className="text-2xl" />
+            <FiChevronLeft className="text-xl" />
           </button>
           <button
+            type="button"
             onClick={() => scroll("right")}
             disabled={!canScrollRight}
             aria-label="Scroll right"
-            className={`p-2 rounded border ${
+            className={`p-2.5 rounded-full border transition cursor-pointer ${
               canScrollRight
-                ? "bg-white text-black"
-                : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                ? "bg-white border-gray-300 text-gray-900 hover:bg-gray-100"
+                : "bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed"
             }`}
           >
-            <FiChevronRight className="text-2xl" />
+            <FiChevronRight className="text-xl" />
           </button>
         </div>
-      </div>
 
-      {/* Scrollable content */}
-      <div
-        ref={scrollRef}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUpOrLeave}
-        onMouseLeave={handleMouseUpOrLeave}
-        className={`container mx-auto overflow-x-scroll flex space-x-6 relative ${
-          isDragging ? "cursor-grabbing" : "cursor-grab"
-        }`}
-      >
-        {newArrivals.map((product) => {
-          const { price, hasDiscount, effectivePrice, discountPercent } =
-            getPricing(product);
-          return (
-            <div
-              key={product._id}
-              className="min-w-[100%] sm:min-w-[50%] lg:min-w-[30%] relative"
-            >
-              {hasDiscount && (
-                <span className="absolute top-3 left-3 z-10 bg-red-600 text-white text-xs font-semibold px-2 py-1 rounded">
-                  {discountPercent}% OFF
-                </span>
-              )}
-              <img
-                draggable="false"
-                src={product.images?.[0]?.url}
-                alt={product.images?.[0]?.altText || product.name}
-                className="w-full h-[500px] object-cover rounded-lg"
-              />
-              <div className="absolute bottom-0 left-0 right-0 bg-black/50 backdrop-blur-md text-white p-4 rounded-b-lg">
-                <Link to={`/product/${product._id}`} className="block">
-                  <h4 className="font-medium">{product.name}</h4>
+        {/* Touch-friendly carousel */}
+        <div
+          ref={scrollRef}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUpOrLeave}
+          onMouseLeave={handleMouseUpOrLeave}
+          className={`overflow-x-auto no-scrollbar snap-x snap-mandatory flex gap-4 sm:gap-6 pb-2 ${
+            isDragging ? "cursor-grabbing" : "cursor-grab"
+          }`}
+        >
+          {newArrivals.map((product) => {
+            const { price, hasDiscount, effectivePrice, discountPercent } =
+              getPricing(product);
+            return (
+              <div
+                key={product._id}
+                className="snap-start shrink-0 w-[78vw] sm:w-[46%] lg:w-[30%] xl:w-[24%] relative rounded-2xl overflow-hidden group bg-gray-100 shadow-sm"
+              >
+                {hasDiscount && (
+                  <span className="absolute top-3 left-3 z-10 bg-red-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow">
+                    {discountPercent}% OFF
+                  </span>
+                )}
+                <img
+                  draggable="false"
+                  src={product.images?.[0]?.url}
+                  alt={product.images?.[0]?.altText || product.name}
+                  className="w-full h-[360px] sm:h-[420px] lg:h-[440px] object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <Link
+                  to={`/product/${product._id}`}
+                  className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/55 to-transparent text-white p-4 pt-12 block"
+                >
+                  <h4 className="font-semibold text-sm sm:text-base line-clamp-1">
+                    {product.name}
+                  </h4>
                   <div className="mt-1 flex items-center gap-2">
-                    <span className="font-semibold">
+                    <span className="font-bold text-sm sm:text-base">
                       {formatPrice(effectivePrice)}
                     </span>
                     {hasDiscount && (
-                      <span className="text-gray-300 line-through text-sm">
+                      <span className="text-gray-300 line-through text-xs sm:text-sm">
                         {formatPrice(price)}
                       </span>
                     )}
                   </div>
                 </Link>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </section>
   );

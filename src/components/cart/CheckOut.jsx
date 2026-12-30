@@ -97,175 +97,199 @@ const CheckOut = () => {
     }
   };
 
-  if (loading) return <p className="text-center py-8">Loading cart...</p>;
-  if (error) return <p className="text-center py-8 text-red-500">Error: {error}</p>;
+  if (loading) return <p className="text-center py-10">Loading cart...</p>;
+  if (error) return <p className="text-center py-10 text-red-500">Error: {error}</p>;
   if (!orderCompleted && (!cart || !cart.products || cart.products.length === 0)) {
-    return <p className="text-center py-8">Your cart is empty</p>;
+    return <p className="text-center py-10">Your cart is empty</p>;
   }
 
+  const inputClass =
+    "w-full px-3.5 py-3 border border-gray-300 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-gray-900 bg-white";
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-7xl mx-auto py-10 px-6 tracking-tighter">
-      {/* Left Section */}
-      <div className="bg-white rounded-lg p-6">
-        <h2 className="text-2xl uppercase mb-6">Checkout</h2>
-        <form onSubmit={handleCreateCheckout}>
-          {/* Contact */}
-          <h3 className="text-lg mb-4">Contact Details</h3>
-          <div className="mb-4">
-            <label className="block text-gray-700 mb-1">Email</label>
-            <input
-              type="email"
-              value={user?.email || ""}
-              className="w-full p-2 border rounded bg-gray-100"
-              disabled
-            />
-          </div>
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 max-w-6xl">
+      <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-6 sm:mb-8">
+        Checkout
+      </h2>
 
-          {/* Delivery */}
-          <h3 className="text-lg mb-4">Delivery</h3>
-          <div className="mb-4 grid grid-cols-2 gap-4">
-            <input
-              className="w-full p-2 border rounded"
-              type="text"
-              placeholder="First Name"
-              value={shippingAddress.firstName}
-              onChange={(e) =>
-                setShippingAddress({ ...shippingAddress, firstName: e.target.value })
-              }
-              required
-            />
-            <input
-              className="w-full p-2 border rounded"
-              type="text"
-              placeholder="Last Name"
-              value={shippingAddress.lastName}
-              onChange={(e) =>
-                setShippingAddress({ ...shippingAddress, lastName: e.target.value })
-              }
-              required
-            />
-          </div>
-
-          <input
-            className="w-full p-2 border rounded mb-4"
-            type="text"
-            placeholder="Street Address"
-            value={shippingAddress.address}
-            onChange={(e) =>
-              setShippingAddress({ ...shippingAddress, address: e.target.value })
-            }
-            required
-          />
-
-          <div className="mb-4 grid grid-cols-2 gap-4">
-            <input
-              className="w-full p-2 border rounded"
-              type="text"
-              placeholder="City"
-              value={shippingAddress.city}
-              onChange={(e) =>
-                setShippingAddress({ ...shippingAddress, city: e.target.value })
-              }
-              required
-            />
-            <input
-              className="w-full p-2 border rounded"
-              type="text"
-              placeholder="Postal Code"
-              value={shippingAddress.postalCode}
-              onChange={(e) =>
-                setShippingAddress({ ...shippingAddress, postalCode: e.target.value })
-              }
-              required
-            />
-          </div>
-
-          <input
-            className="w-full p-2 border rounded mb-4"
-            type="text"
-            placeholder="Country"
-            value={shippingAddress.country}
-            onChange={(e) =>
-              setShippingAddress({ ...shippingAddress, country: e.target.value })
-            }
-            required
-          />
-          <input
-            className="w-full p-2 border rounded mb-4"
-            type="tel"
-            placeholder="Phone"
-            value={shippingAddress.phone}
-            onChange={(e) =>
-              setShippingAddress({ ...shippingAddress, phone: e.target.value })
-            }
-            required
-          />
-
-          {/* Payment Section: Razorpay + Cash on Delivery */}
-          {!checkoutId ? (
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full bg-black text-white py-3 rounded hover:bg-gray-800 transition disabled:opacity-50"
-            >
-              {submitting ? "Creating order..." : "Continue to Payment"}
-            </button>
-          ) : (
-            <div className="space-y-3">
-              <h3 className="text-lg mb-2">Choose Payment Method</h3>
-              <RazorpayButton
-                orderId={checkoutId}
-                user={user}
-                phone={shippingAddress.phone}
-                disabled={submitting}
-                onSuccess={handleRazorpaySuccess}
-                onError={(msg) => toast.error(msg || "Razorpay payment failed")}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
+        {/* Form section */}
+        <div className="lg:col-span-7 bg-white border border-gray-100 rounded-2xl shadow-xs p-5 sm:p-8">
+          <form onSubmit={handleCreateCheckout} className="space-y-4">
+            <div>
+              <h3 className="text-base font-bold text-gray-900 mb-3">
+                Contact Details
+              </h3>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">
+                Email
+              </label>
+              <input
+                type="email"
+                value={user?.email || ""}
+                className="w-full px-3.5 py-3 border border-gray-200 rounded-xl bg-gray-100 text-gray-600 text-sm sm:text-base"
+                disabled
               />
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={handleCODPayment}
-                className="w-full bg-green-600 text-white py-3 rounded hover:bg-green-700 transition disabled:opacity-50 cursor-pointer"
-              >
-                {submitting ? "Processing..." : "Cash on Delivery"}
-              </button>
             </div>
-          )}
-        </form>
-      </div>
 
-      {/* Right Section */}
-      <div className="bg-gray-50 p-6 rounded-lg h-fit">
-        <h3 className="text-lg font-medium mb-4">Order Summary</h3>
-        <div className="space-y-4">
-          {cart.products.map((product) => (
-            <div
-              key={`${product.productId}-${product.size || ""}-${product.color || ""}`}
-              className="flex items-start justify-between border-b pb-3"
-            >
-              <div className="flex items-start">
-                <img
-                  src={product.image}
-                  alt={product.name}
-                  className="w-16 h-20 object-cover rounded mr-4"
+            <div className="pt-2">
+              <h3 className="text-base font-bold text-gray-900 mb-3">
+                Delivery Address
+              </h3>
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    className={inputClass}
+                    type="text"
+                    placeholder="First Name"
+                    value={shippingAddress.firstName}
+                    onChange={(e) =>
+                      setShippingAddress({ ...shippingAddress, firstName: e.target.value })
+                    }
+                    required
+                  />
+                  <input
+                    className={inputClass}
+                    type="text"
+                    placeholder="Last Name"
+                    value={shippingAddress.lastName}
+                    onChange={(e) =>
+                      setShippingAddress({ ...shippingAddress, lastName: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+
+                <input
+                  className={inputClass}
+                  type="text"
+                  placeholder="Street Address / Landmark"
+                  value={shippingAddress.address}
+                  onChange={(e) =>
+                    setShippingAddress({ ...shippingAddress, address: e.target.value })
+                  }
+                  required
                 />
-                <div>
-                  <p className="font-medium">{product.name}</p>
-                  <p className="text-sm text-gray-500">
-                    Size: {product.size || "N/A"}, Color: {product.color || "N/A"}
-                  </p>
-                  <p className="text-sm text-gray-500">Qty: {product.quantity}</p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    className={inputClass}
+                    type="text"
+                    placeholder="City"
+                    value={shippingAddress.city}
+                    onChange={(e) =>
+                      setShippingAddress({ ...shippingAddress, city: e.target.value })
+                    }
+                    required
+                  />
+                  <input
+                    className={inputClass}
+                    type="text"
+                    placeholder="Postal / PIN Code"
+                    value={shippingAddress.postalCode}
+                    onChange={(e) =>
+                      setShippingAddress({ ...shippingAddress, postalCode: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    className={inputClass}
+                    type="text"
+                    placeholder="Country"
+                    value={shippingAddress.country}
+                    onChange={(e) =>
+                      setShippingAddress({ ...shippingAddress, country: e.target.value })
+                    }
+                    required
+                  />
+                  <input
+                    className={inputClass}
+                    type="tel"
+                    placeholder="Phone Number"
+                    value={shippingAddress.phone}
+                    onChange={(e) =>
+                      setShippingAddress({ ...shippingAddress, phone: e.target.value })
+                    }
+                    required
+                  />
                 </div>
               </div>
-              <p className="font-medium">
-                {formatPrice(Number(product.price) * Number(product.quantity))}
-              </p>
             </div>
-          ))}
+
+            {/* Payment Section: Razorpay + Cash on Delivery */}
+            <div className="pt-4">
+              {!checkoutId ? (
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full bg-gray-900 text-white py-3.5 rounded-xl font-bold hover:bg-black active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
+                >
+                  {submitting ? "Creating order..." : "Continue to Payment"}
+                </button>
+              ) : (
+                <div className="space-y-3 pt-2 border-t border-gray-100">
+                  <h3 className="text-base font-bold text-gray-900 mb-2">
+                    Choose Payment Method
+                  </h3>
+                  <RazorpayButton
+                    orderId={checkoutId}
+                    user={user}
+                    phone={shippingAddress.phone}
+                    disabled={submitting}
+                    onSuccess={handleRazorpaySuccess}
+                    onError={(msg) => toast.error(msg || "Razorpay payment failed")}
+                  />
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={handleCODPayment}
+                    className="w-full bg-emerald-600 text-white py-3.5 rounded-xl font-bold hover:bg-emerald-700 active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
+                  >
+                    {submitting ? "Processing..." : "Cash on Delivery"}
+                  </button>
+                </div>
+              )}
+            </div>
+          </form>
         </div>
-        <div className="flex justify-between items-center text-lg font-semibold mt-4 pt-2">
-          <p>Total</p>
-          <p>{formatPrice(cart.totalPrice)}</p>
+
+        {/* Order summary */}
+        <div className="lg:col-span-5 bg-gray-50 border border-gray-100 p-5 sm:p-7 rounded-2xl h-fit lg:sticky lg:top-28">
+          <h3 className="text-lg font-bold text-gray-900 mb-4">Order Summary</h3>
+          <div className="divide-y divide-gray-200/70">
+            {cart.products.map((product) => (
+              <div
+                key={`${product.productId}-${product.size || ""}-${product.color || ""}`}
+                className="flex items-start justify-between gap-3 py-3.5"
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    className="w-16 h-20 object-cover rounded-xl bg-white shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm text-gray-900 line-clamp-2">
+                      {product.name}
+                    </p>
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      {product.size || "N/A"} · {product.color || "N/A"} · Qty{" "}
+                      {product.quantity}
+                    </p>
+                  </div>
+                </div>
+                <p className="font-bold text-sm text-gray-900 shrink-0">
+                  {formatPrice(Number(product.price) * Number(product.quantity))}
+                </p>
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-between items-center text-lg font-extrabold text-gray-900 mt-4 pt-4 border-t border-gray-200">
+            <span>Total</span>
+            <span>{formatPrice(cart.totalPrice)}</span>
+          </div>
         </div>
       </div>
     </div>

@@ -16,34 +16,36 @@ const OrderdetailsPage = () => {
     }
   }, [dispatch, id]);
 
-  if (loading) return <p className="p-6">Loading...</p>;
-  if (error) return <p className="p-6 text-red-500">Error: {error}</p>;
+  if (loading) return <p className="p-8 text-center text-gray-500">Loading...</p>;
+  if (error) return <p className="p-8 text-center text-red-500">Error: {error}</p>;
 
   return (
-    <div className="max-w-7xl mx-auto p-4 sm:p-6">
-      <h2 className="text-2xl md:text-3xl font-bold mb-6">Order Details</h2>
+    <div className="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-6">
+        Order Details
+      </h2>
 
       {!currentOrder ? (
-        <p>No order details found.</p>
+        <p className="text-gray-500">No order details found.</p>
       ) : (
-        <div className="p-4 sm:p-6 rounded-lg border">
-          {/* Order Info */}
-          <div className="flex flex-col sm:flex-row justify-between mb-8">
-            <div>
-              <h3 className="text-lg md:text-xl font-semibold">
-                Order ID: #{currentOrder._id}
+        <div className="bg-white p-5 sm:p-8 rounded-2xl border border-gray-100 shadow-xs">
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row justify-between gap-4 pb-6 mb-6 border-b border-gray-100">
+            <div className="min-w-0">
+              <h3 className="text-base sm:text-xl font-bold text-gray-900 break-all">
+                Order #{currentOrder._id}
               </h3>
-              <p className="text-gray-600">
-                {new Date(currentOrder.createdAt).toLocaleDateString()}
+              <p className="text-sm text-gray-500 mt-1">
+                Placed on {new Date(currentOrder.createdAt).toLocaleDateString()}
               </p>
             </div>
-            <div className="flex flex-col items-start sm:items-end mt-4 sm:mt-0 gap-2">
+            <div className="flex flex-wrap sm:flex-col items-start sm:items-end gap-2">
               <span
                 className={`${
                   currentOrder.isPaid
                     ? "bg-green-100 text-green-700"
                     : "bg-red-100 text-red-700"
-                } px-3 py-1 rounded-full text-sm font-medium`}
+                } px-3 py-1 rounded-full text-xs font-semibold`}
               >
                 {currentOrder.isPaid ? "Paid" : "Payment Pending"}
               </span>
@@ -53,35 +55,36 @@ const OrderdetailsPage = () => {
                     ? "bg-green-100 text-green-700"
                     : currentOrder.status === "Cancelled"
                     ? "bg-red-100 text-red-700"
-                    : "bg-yellow-100 text-yellow-700"
-                } px-3 py-1 rounded-full text-sm font-medium`}
+                    : "bg-amber-100 text-amber-700"
+                } px-3 py-1 rounded-full text-xs font-semibold`}
               >
                 {currentOrder.status || "Processing"}
               </span>
             </div>
           </div>
 
-          {/* Payment & Shipping Info */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 mb-8">
-            <div>
-              <h4 className="text-lg font-semibold mb-2">Payment Info</h4>
-              <p>
-                Payment Method:{" "}
-                {currentOrder.paymentMethod?.toUpperCase() || "N/A"}
-              </p>
+          {/* Info grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8 text-sm text-gray-700">
+            <div className="bg-gray-50 rounded-xl p-4">
+              <h4 className="text-sm font-bold uppercase tracking-wider text-gray-900 mb-2">
+                Payment Info
+              </h4>
+              <p>Method: {currentOrder.paymentMethod?.toUpperCase() || "N/A"}</p>
               <p>Status: {currentOrder.isPaid ? "Paid" : "Unpaid"}</p>
-              <p className="font-medium mt-1">
+              <p className="font-bold text-gray-900 text-base mt-2">
                 Total: {formatPrice(currentOrder.totalPrice)}
               </p>
             </div>
-            <div>
-              <h4 className="text-lg font-semibold mb-2">Shipping Info</h4>
-              <p>Shipping Method: {currentOrder.shippingMethod || "Standard"}</p>
+            <div className="bg-gray-50 rounded-xl p-4">
+              <h4 className="text-sm font-bold uppercase tracking-wider text-gray-900 mb-2">
+                Shipping Info
+              </h4>
+              <p>Method: {currentOrder.shippingMethod || "Standard"}</p>
               {currentOrder.shippingAddress && (
-                <>
+                <div className="mt-1 space-y-0.5">
                   {(currentOrder.shippingAddress.firstName ||
                     currentOrder.shippingAddress.lastName) && (
-                    <p>
+                    <p className="font-medium">
                       {currentOrder.shippingAddress.firstName}{" "}
                       {currentOrder.shippingAddress.lastName}
                     </p>
@@ -95,59 +98,50 @@ const OrderdetailsPage = () => {
                   {currentOrder.shippingAddress.phone && (
                     <p>Phone: {currentOrder.shippingAddress.phone}</p>
                   )}
-                </>
+                </div>
               )}
             </div>
           </div>
 
-          {/* Product List */}
-          <div className="overflow-x-auto">
-            <h4 className="text-lg font-semibold mb-4">Products</h4>
-            <table className="min-w-full text-gray-600 mb-4 text-left">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="py-2 px-4">Name</th>
-                  <th className="py-2 px-4">Variant</th>
-                  <th className="py-2 px-4">Unit Price</th>
-                  <th className="py-2 px-4">Quantity</th>
-                  <th className="py-2 px-4">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {currentOrder.orderItems?.map((item, idx) => (
-                  <tr
-                    key={`${item.productId}-${item.size || ""}-${item.color || ""}-${idx}`}
-                    className="border-b"
-                  >
-                    <td className="py-2 px-4 flex items-center">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="w-12 h-12 object-cover rounded-lg mr-4"
-                      />
-                      <Link
-                        to={`/product/${item.productId}`}
-                        className="text-blue-500 hover:underline"
-                      >
-                        {item.name}
-                      </Link>
-                    </td>
-                    <td className="py-2 px-4">
-                      {[item.size, item.color].filter(Boolean).join(" / ") || "N/A"}
-                    </td>
-                    <td className="py-2 px-4">{formatPrice(item.price)}</td>
-                    <td className="py-2 px-4">{item.quantity}</td>
-                    <td className="py-2 px-4">
-                      {formatPrice(Number(item.price) * Number(item.quantity))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          {/* Products */}
+          <h4 className="text-base font-bold text-gray-900 mb-3">Products</h4>
+          <div className="divide-y divide-gray-100 mb-6">
+            {currentOrder.orderItems?.map((item, idx) => (
+              <div
+                key={`${item.productId}-${item.size || ""}-${item.color || ""}-${idx}`}
+                className="flex items-center justify-between gap-4 py-3.5"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="w-14 h-16 object-cover rounded-xl bg-gray-100 shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <Link
+                      to={`/product/${item.productId}`}
+                      className="font-semibold text-sm text-gray-900 hover:underline line-clamp-1"
+                    >
+                      {item.name}
+                    </Link>
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      {[item.size, item.color].filter(Boolean).join(" / ") || "Standard"}{" "}
+                      · {formatPrice(item.price)} × {item.quantity}
+                    </p>
+                  </div>
+                </div>
+                <p className="font-bold text-sm text-gray-900 shrink-0">
+                  {formatPrice(Number(item.price) * Number(item.quantity))}
+                </p>
+              </div>
+            ))}
           </div>
 
-          <Link to="/my-orders" className="text-blue-500 hover:underline">
-            Back to my orders
+          <Link
+            to="/my-orders"
+            className="inline-block text-sm font-semibold text-gray-900 underline underline-offset-4 hover:text-gray-600"
+          >
+            ← Back to My Orders
           </Link>
         </div>
       )}

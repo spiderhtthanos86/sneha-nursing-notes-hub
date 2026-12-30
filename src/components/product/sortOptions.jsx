@@ -16,14 +16,15 @@ const SortOptions = () => {
   };
 
   return (
-    <div className="mb-4 flex items-center justify-end">
+    <div className="flex items-center">
       <select
         id="sort"
+        aria-label="Sort products"
         value={searchParams.get("sortBy") || ""}
         onChange={handleSortChange}
-        className="border p-2 rounded-md focus:outline-none"
+        className="border border-gray-300 bg-white px-3 py-2.5 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-gray-900 cursor-pointer"
       >
-        <option value="">Default</option>
+        <option value="">Sort: Default</option>
         <option value="priceAsc">Price: Low to High</option>
         <option value="priceDesc">Price: High to Low</option>
         <option value="popularity">Popularity</option>

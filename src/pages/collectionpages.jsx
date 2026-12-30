@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { FaFilter } from "react-icons/fa";
+import { HiMiniXMark } from "react-icons/hi2";
 import FilterSidebar from "../components/product/FilterSidebar";
 import ProductGrid from "../components/product/productgrid";
 import SortOptions from "../components/product/sortOptions";
@@ -22,9 +23,7 @@ const CollectionPages = () => {
     dispatch(fetchProductsByFilters({ collection, ...queryParams }));
   }, [dispatch, collection, searchParamsString]);
 
-  const toggleSidebar = () => {
-    setIsSidebarOpen((prev) => !prev);
-  };
+  const toggleSidebar = () => setIsSidebarOpen((prev) => !prev);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -44,28 +43,60 @@ const CollectionPages = () => {
       : collection;
 
   return (
-    <div className="flex flex-col lg:flex-row">
-      {/* Mobile filter button */}
-      <button
-        onClick={toggleSidebar}
-        className="lg:hidden border p-2 flex justify-center items-center"
-      >
-        <FaFilter className="mr-2" /> Filters
-      </button>
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex flex-col lg:flex-row gap-6 lg:gap-8">
+      {/* Mobile filter backdrop */}
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] lg:hidden"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
 
-      {/* Filter sidebar */}
-      <div
+      {/* Filter sidebar (slide-over on Android, sticky column on laptop) */}
+      <aside
         ref={sidebarRef}
         className={`${
           isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-        } fixed inset-y-0 z-50 left-0 w-64 bg-white overflow-y-auto transition-transform duration-300 lg:static lg:translate-x-0`}
+        } fixed inset-y-0 left-0 z-50 w-[82%] max-w-xs bg-white shadow-2xl overflow-y-auto transition-transform duration-300 lg:static lg:translate-x-0 lg:w-64 lg:shrink-0 lg:shadow-none lg:border lg:border-gray-100 lg:rounded-2xl lg:h-fit lg:sticky lg:top-28`}
       >
+        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 lg:hidden">
+          <span className="font-bold text-gray-900">Filters</span>
+          <button
+            type="button"
+            onClick={() => setIsSidebarOpen(false)}
+            className="p-2 rounded-full hover:bg-gray-100"
+            aria-label="Close filters"
+          >
+            <HiMiniXMark className="h-5 w-5" />
+          </button>
+        </div>
         <FilterSidebar />
-      </div>
+      </aside>
 
-      <div className="flex-grow p-4">
-        <h2 className="text-2xl uppercase mb-4">{heading}</h2>
-        <SortOptions />
+      {/* Main grid area */}
+      <div className="flex-1 min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-gray-100">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-bold uppercase tracking-tight text-gray-900">
+              {heading}
+            </h2>
+            <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+              {loading ? "Updating..." : `${products.length} product${products.length === 1 ? "" : "s"}`}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="lg:hidden flex-1 sm:flex-initial border border-gray-300 rounded-xl px-4 py-2.5 text-sm font-semibold flex justify-center items-center gap-2 bg-white hover:bg-gray-50"
+            >
+              <FaFilter className="text-xs" /> Filters
+            </button>
+            <SortOptions />
+          </div>
+        </div>
+
         <ProductGrid products={products} loading={loading} error={error} />
       </div>
     </div>

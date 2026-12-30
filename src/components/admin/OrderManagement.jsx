@@ -36,29 +36,29 @@ const OrderManagement = () => {
     }
   };
 
-  if (loading) return <p className="p-6">Loading...</p>;
-  if (error) return <p className="p-6 text-red-500">Error: {error}</p>;
+  if (loading) return <p className="p-4 text-gray-500">Loading orders...</p>;
+  if (error) return <p className="p-4 text-red-500">Error: {error}</p>;
 
   return (
-    <div className="max-w-7xl mx-auto p-6">
-      <h2 className="text-2xl font-bold mb-6">Order Management</h2>
-      <div className="overflow-x-auto shadow-md sm:rounded-lg">
-        <table className="min-w-full text-left text-gray-500">
-          <thead className="bg-gray-100 text-xs uppercase text-gray-700">
+    <div className="max-w-7xl mx-auto">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">Order Management</h2>
+      <div className="bg-white border border-gray-100 shadow-xs rounded-2xl overflow-x-auto">
+        <table className="min-w-full text-left text-gray-600 text-sm">
+          <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
             <tr>
-              <th className="py-3 px-4">Order ID</th>
-              <th className="py-3 px-4">Customer</th>
-              <th className="py-3 px-4">Total Price</th>
-              <th className="py-3 px-4">Payment</th>
-              <th className="py-3 px-4">Status</th>
-              <th className="py-3 px-4">Actions</th>
+              <th className="py-3.5 px-4">Order ID</th>
+              <th className="py-3.5 px-4">Customer</th>
+              <th className="py-3.5 px-4">Total</th>
+              <th className="py-3.5 px-4">Payment</th>
+              <th className="py-3.5 px-4">Status</th>
+              <th className="py-3.5 px-4">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-gray-100">
             {orders.length > 0 ? (
               orders.map((order) => (
-                <tr key={order._id} className="border-b hover:bg-gray-50">
-                  <td className="py-4 px-4 font-medium text-gray-900 whitespace-nowrap">
+                <tr key={order._id} className="hover:bg-gray-50 transition">
+                  <td className="py-4 px-4 font-semibold text-gray-900 whitespace-nowrap">
                     <Link
                       to={`/order/${order._id}`}
                       className="text-blue-600 hover:underline"
@@ -66,13 +66,15 @@ const OrderManagement = () => {
                       #{order._id}
                     </Link>
                   </td>
-                  <td className="p-4">
+                  <td className="p-4 whitespace-nowrap">
                     {order.user?.name || order.user?.email || "Unknown User"}
                   </td>
-                  <td className="p-4">{formatPrice(order.totalPrice)}</td>
+                  <td className="p-4 font-semibold text-gray-900 whitespace-nowrap">
+                    {formatPrice(order.totalPrice)}
+                  </td>
                   <td className="p-4">
                     <span
-                      className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
                         order.isPaid
                           ? "bg-green-100 text-green-700"
                           : "bg-red-100 text-red-700"
@@ -87,7 +89,7 @@ const OrderManagement = () => {
                       onChange={(e) =>
                         handleStatusChange(order._id, e.target.value)
                       }
-                      className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2"
+                      className="bg-white border border-gray-300 text-gray-900 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-gray-900 block p-2"
                     >
                       <option value="Processing">Processing</option>
                       <option value="Shipped">Shipped</option>
@@ -100,7 +102,7 @@ const OrderManagement = () => {
                       <button
                         type="button"
                         onClick={() => handleStatusChange(order._id, "Delivered")}
-                        className="bg-green-500 text-white px-3 py-1.5 rounded text-sm hover:bg-green-600 cursor-pointer"
+                        className="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-700 cursor-pointer"
                       >
                         Mark Delivered
                       </button>
@@ -108,7 +110,7 @@ const OrderManagement = () => {
                     <button
                       type="button"
                       onClick={() => handleDeleteOrder(order._id)}
-                      className="bg-red-500 text-white px-3 py-1.5 rounded text-sm hover:bg-red-600 cursor-pointer"
+                      className="bg-red-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-red-700 cursor-pointer"
                     >
                       Delete
                     </button>
@@ -117,7 +119,7 @@ const OrderManagement = () => {
               ))
             ) : (
               <tr>
-                <td colSpan={6} className="p-4 text-center text-gray-500">
+                <td colSpan={6} className="p-8 text-center text-gray-500">
                   No orders found.
                 </td>
               </tr>

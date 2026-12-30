@@ -38,55 +38,65 @@ const Register = () => {
   };
 
   return (
-    <div className="flex">
-      <div className="w-full md:w-1/2 flex flex-col justify-center items-center p-8 md:p-12">
+    <div className="min-h-[80vh] flex flex-col md:flex-row bg-gray-50/60">
+      <div className="w-full md:w-1/2 flex flex-col justify-center items-center px-4 py-10 sm:p-10 lg:p-14">
         <form
           onSubmit={handleSubmit}
-          className="w-full max-w-md bg-white p-8 rounded-lg border shadow-sm"
+          className="w-full max-w-md bg-white p-6 sm:p-8 rounded-2xl border border-gray-100 shadow-sm"
         >
-          <div className="flex justify-center mb-6">
-            <h2 className="text-xl font-medium">Rabbit</h2>
+          <div className="flex justify-center mb-4">
+            <span className="text-xl font-bold tracking-tight text-gray-900">
+              Rabbit
+            </span>
           </div>
-          <h2 className="text-2xl font-bold text-center mb-4">Create an account</h2>
-          <p className="text-center text-gray-600 mb-6">
-            Enter your details below to register
+          <h2 className="text-2xl sm:text-3xl font-bold text-center text-gray-900 mb-2">
+            Create an account
+          </h2>
+          <p className="text-center text-sm text-gray-500 mb-6">
+            Enter your details below to get started
           </p>
           {error && (
-            <p className="mb-4 p-3 rounded bg-red-50 text-red-600 text-sm">
+            <p className="mb-4 p-3 rounded-xl bg-red-50 border border-red-100 text-red-600 text-sm">
               {error}
             </p>
           )}
           <div className="mb-4">
-            <label className="block text-sm font-semibold mb-2">Name</label>
+            <label className="block text-sm font-semibold text-gray-800 mb-1.5">
+              Full Name
+            </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full p-2 border rounded"
+              className="w-full px-3.5 py-3 border border-gray-300 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-gray-900"
               placeholder="Enter your name"
               minLength={2}
               required
             />
           </div>
           <div className="mb-4">
-            <label className="block text-sm font-semibold mb-2">Email</label>
+            <label className="block text-sm font-semibold text-gray-800 mb-1.5">
+              Email
+            </label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full p-2 border rounded"
+              className="w-full px-3.5 py-3 border border-gray-300 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-gray-900"
               placeholder="Enter your email"
               required
             />
           </div>
-          <div className="mb-4">
-            <label className="block text-sm font-semibold mb-2">Password</label>
+          <div className="mb-6">
+            <label className="block text-sm font-semibold text-gray-800 mb-1.5">
+              Password
+            </label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full p-2 border rounded"
-              placeholder="Enter your password (min. 6 characters)"
+              className="w-full px-3.5 py-3 border border-gray-300 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-gray-900"
+              placeholder="Min. 6 characters"
               minLength={6}
               required
             />
@@ -94,29 +104,27 @@ const Register = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-black text-white p-2 rounded-lg font-semibold hover:bg-gray-800 transition disabled:opacity-50"
+            className="w-full bg-gray-900 text-white py-3.5 rounded-xl font-semibold hover:bg-black active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
           >
-            {loading ? "Loading..." : "Sign Up"}
+            {loading ? "Creating account..." : "Sign Up"}
           </button>
-          <p className="mt-6 text-center text-sm">
+          <p className="mt-6 text-center text-sm text-gray-600">
             Already have an account?{" "}
             <Link
               to={`/login?redirect=${encodeURIComponent(redirect)}`}
-              className="text-blue-500 hover:underline"
+              className="text-gray-900 font-semibold underline underline-offset-2"
             >
               Sign In
             </Link>
           </p>
         </form>
       </div>
-      <div className="hidden md:block w-1/2 bg-gray-800">
-        <div className="h-full flex flex-col justify-center items-center">
-          <img
-            src={register1}
-            alt="Create an account"
-            className="h-[750px] w-full object-cover"
-          />
-        </div>
+      <div className="hidden md:block md:w-1/2 bg-gray-900">
+        <img
+          src={register1}
+          alt="Create an account"
+          className="h-full max-h-[780px] w-full object-cover"
+        />
       </div>
     </div>
   );

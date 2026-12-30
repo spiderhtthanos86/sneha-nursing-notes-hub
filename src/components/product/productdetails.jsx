@@ -26,6 +26,7 @@ const Productdetails = ({ productId }) => {
   const [isButtonDisabled, setIsButtonDisabled] = useState(false);
 
   const productFetchId = productId || id;
+  const isStandalonePage = Boolean(!productId && id);
 
   useEffect(() => {
     if (productFetchId) {
@@ -95,22 +96,30 @@ const Productdetails = ({ productId }) => {
   };
 
   return (
-    <div className="p-6">
-      {loading && <p className="text-center">Loading...</p>}
-      {error && <p className="text-center text-red-500">Error: {error}</p>}
+    <div className={isStandalonePage ? "py-6 sm:py-10 px-4 sm:px-6 lg:px-8" : "px-2 sm:px-4"}>
+      {loading && (
+        <div className="max-w-6xl mx-auto p-8 text-center text-gray-500">
+          Loading product details...
+        </div>
+      )}
+      {error && (
+        <p className="text-center text-red-500 py-6">Error: {error}</p>
+      )}
 
       {!loading && !error && selectedProduct && (
-        <div className="max-w-6xl mx-auto bg-white p-8 rounded-lg">
-          <div className="flex flex-col md:flex-row">
-            {/* Left thumbnails */}
-            <div className="hidden md:flex flex-col space-y-4 mr-6">
+        <div className="max-w-6xl mx-auto bg-white p-4 sm:p-8 rounded-2xl border border-gray-100 shadow-sm">
+          <div className="flex flex-col md:flex-row gap-6 md:gap-10">
+            {/* Desktop thumbnails */}
+            <div className="hidden md:flex flex-col space-y-3 shrink-0">
               {selectedProduct.images?.map((image, index) => (
                 <img
                   key={image.url || index}
                   src={image.url}
                   alt={image.altText || `Thumbnail ${index + 1}`}
-                  className={`w-20 h-20 object-cover rounded-lg cursor-pointer border ${
-                    mainImage === image.url ? "border-black" : "border-gray-300"
+                  className={`w-20 h-24 object-cover rounded-xl cursor-pointer border-2 transition ${
+                    mainImage === image.url
+                      ? "border-gray-900"
+                      : "border-transparent opacity-75 hover:opacity-100"
                   }`}
                   onClick={() => setMainImage(image.url)}
                 />
@@ -119,47 +128,55 @@ const Productdetails = ({ productId }) => {
 
             {/* Main image */}
             <div className="md:w-1/2">
-              <div className="mb-4">
+              <div className="overflow-hidden rounded-2xl bg-gray-100 aspect-[4/5]">
                 {mainImage ? (
                   <img
                     src={mainImage}
                     alt={selectedProduct.name}
-                    className="w-full h-auto object-cover rounded-lg"
+                    className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-96 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400">
+                  <div className="w-full h-full flex items-center justify-center text-gray-400">
                     No image available
                   </div>
                 )}
               </div>
+
+              {/* Mobile thumbnails */}
+              <div className="md:hidden flex overflow-x-auto no-scrollbar gap-3 mt-3">
+                {selectedProduct.images?.map((image, index) => (
+                  <img
+                    key={image.url || index}
+                    src={image.url}
+                    alt={image.altText || `Thumbnail ${index + 1}`}
+                    onClick={() => setMainImage(image.url)}
+                    className={`w-16 h-20 object-cover rounded-xl cursor-pointer border-2 shrink-0 ${
+                      mainImage === image.url
+                        ? "border-gray-900"
+                        : "border-transparent opacity-75"
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
 
-            {/* Mobile thumbnails */}
-            <div className="md:hidden flex overflow-x-auto space-x-4 mb-4">
-              {selectedProduct.images?.map((image, index) => (
-                <img
-                  key={image.url || index}
-                  src={image.url}
-                  alt={image.altText || `Thumbnail ${index + 1}`}
-                  onClick={() => setMainImage(image.url)}
-                  className={`w-20 h-20 object-cover rounded-lg cursor-pointer border shrink-0 ${
-                    mainImage === image.url ? "border-black" : "border-gray-300"
-                  }`}
-                />
-              ))}
-            </div>
-
-            {/* Right side */}
-            <div className="md:w-1/2 md:ml-10">
-              <h1 className="text-2xl md:text-3xl font-semibold mb-2">
+            {/* Details panel */}
+            <div className="md:w-1/2 flex flex-col justify-center">
+              {selectedProduct.brand && (
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500 mb-1">
+                  {selectedProduct.brand}
+                </p>
+              )}
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-3 leading-tight">
                 {selectedProduct.name}
               </h1>
+
               {(() => {
                 const { price, hasDiscount, effectivePrice, discountPercent } =
                   getPricing(selectedProduct);
                 return (
-                  <div className="flex items-center gap-3 mb-2">
-                    <p className="text-2xl text-gray-900 font-bold">
+                  <div className="flex flex-wrap items-center gap-3 mb-3">
+                    <p className="text-2xl sm:text-3xl text-gray-900 font-extrabold">
                       {formatPrice(effectivePrice)}
                     </p>
                     {hasDiscount && (
@@ -167,7 +184,7 @@ const Productdetails = ({ productId }) => {
                         <p className="text-lg text-gray-400 line-through">
                           {formatPrice(price)}
                         </p>
-                        <span className="bg-red-600 text-white text-xs font-semibold px-2 py-1 rounded">
+                        <span className="bg-red-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">
                           {discountPercent}% OFF
                         </span>
                       </>
@@ -175,21 +192,32 @@ const Productdetails = ({ productId }) => {
                   </div>
                 );
               })()}
-              <p className="text-sm mb-3">
+
+              <p className="text-xs sm:text-sm mb-4">
                 {isOutOfStock ? (
-                  <span className="text-red-600 font-medium">Out of Stock</span>
+                  <span className="inline-block px-2.5 py-1 rounded-full bg-red-50 text-red-700 font-semibold">
+                    Out of Stock
+                  </span>
                 ) : (
-                  <span className="text-green-700 font-medium">
+                  <span className="inline-block px-2.5 py-1 rounded-full bg-green-50 text-green-700 font-semibold">
                     In Stock ({maxStock} available)
                   </span>
                 )}
               </p>
-              <p className="text-gray-600 mb-4">{selectedProduct.description}</p>
+
+              <p className="text-sm sm:text-base text-gray-600 leading-relaxed mb-6">
+                {selectedProduct.description}
+              </p>
 
               {/* Colors */}
-              <div className="mb-4">
-                <p className="text-gray-700">Color:</p>
-                <div className="flex flex-wrap gap-2 mt-2">
+              <div className="mb-5">
+                <p className="text-sm font-semibold text-gray-800 mb-2">
+                  Color:{" "}
+                  <span className="font-normal text-gray-500">
+                    {selectedColor || "Select a color"}
+                  </span>
+                </p>
+                <div className="flex flex-wrap gap-2.5">
                   {selectedProduct.colors?.map((color) => (
                     <button
                       type="button"
@@ -197,14 +225,14 @@ const Productdetails = ({ productId }) => {
                       key={color}
                       title={color}
                       aria-label={`Select color ${color}`}
-                      className={`w-8 h-8 rounded-full border cursor-pointer ${
+                      className={`w-9 h-9 rounded-full border cursor-pointer transition ${
                         selectedColor === color
-                          ? "border-4 border-black"
+                          ? "ring-2 ring-offset-2 ring-gray-900 border-gray-900 scale-105"
                           : "border-gray-300"
                       }`}
                       style={{
                         backgroundColor: color.toLowerCase(),
-                        filter: "brightness(0.85)",
+                        filter: "brightness(0.9)",
                       }}
                     />
                   ))}
@@ -212,16 +240,23 @@ const Productdetails = ({ productId }) => {
               </div>
 
               {/* Sizes */}
-              <div className="mb-4">
-                <p className="text-gray-700">Size:</p>
-                <div className="flex flex-wrap gap-2 mt-2">
+              <div className="mb-5">
+                <p className="text-sm font-semibold text-gray-800 mb-2">
+                  Size:{" "}
+                  <span className="font-normal text-gray-500">
+                    {selectedSize || "Select a size"}
+                  </span>
+                </p>
+                <div className="flex flex-wrap gap-2">
                   {selectedProduct.sizes?.map((size) => (
                     <button
                       type="button"
                       key={size}
                       onClick={() => setSelectedSize(size)}
-                      className={`px-4 py-2 rounded border cursor-pointer ${
-                        selectedSize === size ? "bg-black text-white" : ""
+                      className={`min-w-[46px] h-[44px] px-3.5 rounded-xl border text-sm font-semibold cursor-pointer transition ${
+                        selectedSize === size
+                          ? "bg-gray-900 text-white border-gray-900"
+                          : "bg-white text-gray-800 border-gray-300 hover:border-gray-900"
                       }`}
                     >
                       {size}
@@ -232,22 +267,26 @@ const Productdetails = ({ productId }) => {
 
               {/* Quantity */}
               <div className="mb-6">
-                <p className="text-gray-700">Quantity:</p>
-                <div className="flex items-center space-x-4 mt-2">
+                <p className="text-sm font-semibold text-gray-800 mb-2">
+                  Quantity
+                </p>
+                <div className="inline-flex items-center border border-gray-300 rounded-xl overflow-hidden">
                   <button
                     type="button"
                     onClick={() => handleQuantityChange("minus")}
                     disabled={quantity <= 1}
-                    className="px-3 py-1 bg-gray-200 rounded text-lg disabled:opacity-40"
+                    className="w-11 h-11 flex items-center justify-center bg-gray-50 hover:bg-gray-100 text-lg font-semibold disabled:opacity-40 cursor-pointer"
                   >
-                    -
+                    −
                   </button>
-                  <span className="text-lg">{quantity}</span>
+                  <span className="w-12 text-center font-semibold text-base">
+                    {quantity}
+                  </span>
                   <button
                     type="button"
                     onClick={() => handleQuantityChange("plus")}
                     disabled={quantity >= maxStock}
-                    className="px-3 py-1 bg-gray-200 rounded text-lg disabled:opacity-40"
+                    className="w-11 h-11 flex items-center justify-center bg-gray-50 hover:bg-gray-100 text-lg font-semibold disabled:opacity-40 cursor-pointer"
                   >
                     +
                   </button>
@@ -259,49 +298,61 @@ const Productdetails = ({ productId }) => {
                 type="button"
                 onClick={handleAddToCart}
                 disabled={isButtonDisabled || isOutOfStock}
-                className={`bg-black text-white py-2.5 px-6 rounded w-full mb-4 ${
+                className={`w-full py-3.5 px-6 rounded-xl text-sm sm:text-base font-bold uppercase tracking-wider transition ${
                   isButtonDisabled || isOutOfStock
-                    ? "cursor-not-allowed opacity-50"
-                    : "hover:bg-gray-900"
+                    ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                    : "bg-gray-900 text-white hover:bg-black active:scale-[0.99] cursor-pointer shadow-sm"
                 }`}
               >
                 {isOutOfStock
                   ? "Out of Stock"
                   : isButtonDisabled
                   ? "Adding..."
-                  : "ADD TO CART"}
+                  : "Add to Cart"}
               </button>
 
               {/* Characteristics */}
-              <div className="mt-10 text-gray-700">
-                <h3 className="text-xl font-bold mb-4">Characteristics:</h3>
-                <table className="w-full text-left text-sm text-gray-600">
-                  <tbody>
-                    <tr>
-                      <td className="py-1 font-medium">Brand</td>
-                      <td className="py-1">{selectedProduct.brand || "N/A"}</td>
-                    </tr>
-                    <tr>
-                      <td className="py-1 font-medium">Material</td>
-                      <td className="py-1">{selectedProduct.material || "N/A"}</td>
-                    </tr>
-                  </tbody>
-                </table>
+              <div className="mt-8 pt-6 border-t border-gray-100">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-gray-800 mb-3">
+                  Product Details
+                </h3>
+                <dl className="grid grid-cols-2 gap-y-2 text-sm">
+                  <dt className="text-gray-500">Brand</dt>
+                  <dd className="text-gray-900 font-medium">
+                    {selectedProduct.brand || "N/A"}
+                  </dd>
+                  <dt className="text-gray-500">Material</dt>
+                  <dd className="text-gray-900 font-medium">
+                    {selectedProduct.material || "N/A"}
+                  </dd>
+                  <dt className="text-gray-500">Category</dt>
+                  <dd className="text-gray-900 font-medium">
+                    {selectedProduct.category || "N/A"}
+                  </dd>
+                  <dt className="text-gray-500">SKU</dt>
+                  <dd className="text-gray-900 font-medium">
+                    {selectedProduct.sku || "N/A"}
+                  </dd>
+                </dl>
               </div>
             </div>
           </div>
 
-          {/* Similar products */}
-          <div className="mt-20">
-            <h2 className="text-2xl text-center font-medium mb-4">
-              You may also like
-            </h2>
-            <Productgrid
-              products={similarProducts}
-              loading={loading}
-              error={error}
-            />
-          </div>
+          {/* Similar products (show cleanly on standalone product page) */}
+          {isStandalonePage && similarProducts?.length > 0 && (
+            <div className="mt-14 sm:mt-20 pt-10 border-t border-gray-100">
+              <div className="text-center mb-6 sm:mb-8">
+                <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">
+                  You May Also Like
+                </h2>
+              </div>
+              <Productgrid
+                products={similarProducts}
+                loading={loading}
+                error={error}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

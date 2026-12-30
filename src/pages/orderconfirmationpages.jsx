@@ -21,18 +21,19 @@ const OrderConfirmation = () => {
     }
   }, [dispatch, id]);
 
-  if (loading) return <p className="text-center mt-6">Loading your order...</p>;
-  if (error) return <p className="text-red-500 text-center mt-6">{error}</p>;
+  if (loading) return <p className="text-center py-12 text-gray-500">Loading your order...</p>;
+  if (error) return <p className="text-red-500 text-center py-12">{error}</p>;
 
   const order = id ? currentOrder : orders?.[0];
 
   if (!order) {
     return (
-      <div className="text-center mt-6">
-        <p>No order found.</p>
+      <div className="text-center py-14 px-4">
+        <p className="text-gray-600 mb-4">No order found.</p>
         <button
+          type="button"
           onClick={() => navigate("/")}
-          className="mt-4 px-4 py-2 bg-black text-white rounded-lg"
+          className="px-6 py-2.5 bg-gray-900 text-white rounded-full font-semibold"
         >
           Go Shopping
         </button>
@@ -41,91 +42,107 @@ const OrderConfirmation = () => {
   }
 
   return (
-    <div className="max-w-2xl mx-auto p-6">
-      <h1 className="text-2xl font-bold mb-4">Order Confirmed!</h1>
-
-      {/* Order Summary */}
-      <div className="border p-4 rounded-lg shadow-sm space-y-2">
-        <p>
-          <strong>Order ID:</strong> #{order._id}
-        </p>
-        <p>
-          <strong>Payment Status:</strong> {order.isPaid ? "Paid" : "Pending"}
-        </p>
-        <p>
-          <strong>Order Status:</strong> {order.status || "Processing"}
-        </p>
-        <p>
-          <strong>Total:</strong> {formatPrice(order.totalPrice)}
-        </p>
-        <p>
-          <strong>Payment Method:</strong>{" "}
-          {order.paymentMethod?.toUpperCase() || "N/A"}
-        </p>
-      </div>
-
-      {/* Shipping Details */}
-      {order.shippingAddress && (
-        <div className="border p-4 rounded-lg shadow-sm mt-6 space-y-1">
-          <h2 className="text-xl font-semibold mb-2">Shipping Details</h2>
-          {(order.shippingAddress.firstName || order.shippingAddress.lastName) && (
-            <p>
-              <strong>Recipient:</strong> {order.shippingAddress.firstName}{" "}
-              {order.shippingAddress.lastName}
-            </p>
-          )}
-          <p>
-            <strong>Address:</strong> {order.shippingAddress.address}
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-6 sm:p-8">
+        <div className="text-center mb-6">
+          <div className="w-14 h-14 mx-auto mb-3 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-bold">
+            ✓
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+            Order Confirmed!
+          </h1>
+          <p className="text-sm text-gray-500 mt-1 break-all">
+            Order ID: #{order._id}
           </p>
-          <p>
-            <strong>City:</strong> {order.shippingAddress.city}
-          </p>
-          <p>
-            <strong>Postal Code:</strong> {order.shippingAddress.postalCode}
-          </p>
-          <p>
-            <strong>Country:</strong> {order.shippingAddress.country}
-          </p>
-          {order.shippingAddress.phone && (
-            <p>
-              <strong>Phone:</strong> {order.shippingAddress.phone}
-            </p>
-          )}
         </div>
-      )}
 
-      {/* Order Items */}
-      <h2 className="text-xl font-semibold mt-6">Items</h2>
-      <ul className="mt-2 space-y-2">
-        {order.orderItems?.map((item, index) => (
-          <li
-            key={`${item.productId}-${item.size || ""}-${item.color || ""}-${index}`}
-            className="flex justify-between border-b pb-2"
-          >
-            <span>
-              {item.name}
-              {(item.size || item.color) &&
-                ` (${[item.size, item.color].filter(Boolean).join(", ")})`}{" "}
-              × {item.quantity}
+        {/* Summary */}
+        <div className="bg-gray-50 p-4 sm:p-5 rounded-xl space-y-2 text-sm">
+          <div className="flex justify-between">
+            <span className="text-gray-500">Payment Method</span>
+            <span className="font-semibold text-gray-900">
+              {order.paymentMethod?.toUpperCase() || "N/A"}
             </span>
-            <span>{formatPrice(Number(item.price) * Number(item.quantity))}</span>
-          </li>
-        ))}
-      </ul>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-500">Payment Status</span>
+            <span className="font-semibold text-gray-900">
+              {order.isPaid ? "Paid" : "Pending"}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-500">Order Status</span>
+            <span className="font-semibold text-gray-900">
+              {order.status || "Processing"}
+            </span>
+          </div>
+          <div className="flex justify-between pt-2 border-t border-gray-200 text-base">
+            <span className="font-bold text-gray-900">Total</span>
+            <span className="font-bold text-gray-900">
+              {formatPrice(order.totalPrice)}
+            </span>
+          </div>
+        </div>
 
-      <div className="flex gap-3 mt-6">
-        <button
-          onClick={() => navigate("/my-orders")}
-          className="px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-800"
-        >
-          View All Orders
-        </button>
-        <button
-          onClick={() => navigate("/")}
-          className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
-        >
-          Continue Shopping
-        </button>
+        {/* Shipping */}
+        {order.shippingAddress && (
+          <div className="mt-6 text-sm text-gray-700">
+            <h2 className="text-base font-bold text-gray-900 mb-2">
+              Shipping Details
+            </h2>
+            {(order.shippingAddress.firstName || order.shippingAddress.lastName) && (
+              <p className="font-medium">
+                {order.shippingAddress.firstName} {order.shippingAddress.lastName}
+              </p>
+            )}
+            <p>{order.shippingAddress.address}</p>
+            <p>
+              {order.shippingAddress.city}, {order.shippingAddress.postalCode}
+            </p>
+            <p>{order.shippingAddress.country}</p>
+            {order.shippingAddress.phone && (
+              <p className="mt-1">Phone: {order.shippingAddress.phone}</p>
+            )}
+          </div>
+        )}
+
+        {/* Items */}
+        <h2 className="text-base font-bold text-gray-900 mt-6 mb-2">Items</h2>
+        <ul className="divide-y divide-gray-100 text-sm">
+          {order.orderItems?.map((item, index) => (
+            <li
+              key={`${item.productId}-${item.size || ""}-${item.color || ""}-${index}`}
+              className="flex justify-between gap-3 py-2.5"
+            >
+              <span className="text-gray-700">
+                {item.name}
+                {(item.size || item.color) &&
+                  ` (${[item.size, item.color].filter(Boolean).join(", ")})`}{" "}
+                × {item.quantity}
+              </span>
+              <span className="font-semibold text-gray-900 shrink-0">
+                {formatPrice(Number(item.price) * Number(item.quantity))}
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex flex-col sm:flex-row gap-3 mt-8">
+          <button
+            type="button"
+            onClick={() => navigate("/my-orders")}
+            className="flex-1 px-4 py-3 bg-gray-900 text-white rounded-xl font-semibold hover:bg-black transition cursor-pointer"
+          >
+            View All Orders
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="flex-1 px-4 py-3 border border-gray-300 rounded-xl font-semibold hover:bg-gray-50 transition cursor-pointer"
+          >
+            Continue Shopping
+          </button>
+        </div>
       </div>
     </div>
   );

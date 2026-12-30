@@ -39,24 +39,26 @@ const CartContent = ({ cart, userId, guestId }) => {
   };
 
   return (
-    <div>
+    <div className="divide-y divide-gray-100">
       {cart.products.map((product) => (
         <div
           key={`${product.productId}-${product.size || ""}-${product.color || ""}`}
-          className="flex items-start justify-between py-4 border-b"
+          className="flex items-start justify-between gap-3 py-4"
         >
-          <div className="flex items-start">
+          <div className="flex items-start gap-3 min-w-0">
             <img
               src={product.image}
               alt={product.name}
-              className="w-20 h-24 object-cover mr-4 rounded"
+              className="w-20 h-24 object-cover rounded-xl bg-gray-100 shrink-0"
             />
-            <div>
-              <h3 className="font-medium">{product.name}</h3>
-              <p className="text-sm text-gray-500">
-                Size: {product.size || "N/A"} | Color: {product.color || "N/A"}
+            <div className="min-w-0">
+              <h3 className="font-semibold text-sm text-gray-900 line-clamp-2">
+                {product.name}
+              </h3>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Size: {product.size || "N/A"} · Color: {product.color || "N/A"}
               </p>
-              <div className="flex items-center mt-2">
+              <div className="inline-flex items-center border border-gray-300 rounded-lg mt-2.5 overflow-hidden">
                 <button
                   type="button"
                   onClick={() =>
@@ -68,11 +70,13 @@ const CartContent = ({ cart, userId, guestId }) => {
                       product.color
                     )
                   }
-                  className="border rounded px-2 py-1 text-xl font-medium"
+                  className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 text-base font-semibold cursor-pointer"
                 >
-                  -
+                  −
                 </button>
-                <span className="mx-4">{product.quantity}</span>
+                <span className="w-8 text-center text-sm font-medium">
+                  {product.quantity}
+                </span>
                 <button
                   type="button"
                   onClick={() =>
@@ -84,15 +88,15 @@ const CartContent = ({ cart, userId, guestId }) => {
                       product.color
                     )
                   }
-                  className="border rounded px-2 py-1 text-xl font-medium"
+                  className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 text-base font-semibold cursor-pointer"
                 >
                   +
                 </button>
               </div>
             </div>
           </div>
-          <div className="text-right">
-            <p className="font-medium">
+          <div className="text-right shrink-0 flex flex-col items-end justify-between">
+            <p className="font-bold text-sm text-gray-900">
               {formatPrice(Number(product.price) * Number(product.quantity))}
             </p>
             <button
@@ -104,9 +108,10 @@ const CartContent = ({ cart, userId, guestId }) => {
                   product.color
                 )
               }
+              className="p-2 rounded-lg text-red-500 hover:bg-red-50 transition mt-4 cursor-pointer"
               aria-label={`Remove ${product.name} from cart`}
             >
-              <RiDeleteBin3Line className="h-6 w-6 mt-2 text-red-600" />
+              <RiDeleteBin3Line className="h-5 w-5" />
             </button>
           </div>
         </div>

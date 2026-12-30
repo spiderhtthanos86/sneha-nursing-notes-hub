@@ -3,43 +3,44 @@ import { HiOutlineCreditCard, HiShoppingBag } from "react-icons/hi";
 import { HiArrowPathRoundedSquare } from "react-icons/hi2";
 
 const FeaturesSection = () => {
+  const features = [
+    {
+      icon: HiShoppingBag,
+      title: "Free Shipping",
+      desc: "On all orders over ₹999",
+    },
+    {
+      icon: HiOutlineCreditCard,
+      title: "Secure Checkout",
+      desc: "UPI, Cards, NetBanking & COD",
+    },
+    {
+      icon: HiArrowPathRoundedSquare,
+      title: "Easy Returns",
+      desc: "Hassle-free returns & support",
+    },
+  ];
+
   return (
-    <section className="py-16 px-4 bg-white">
-      <div className="container mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-        {/* Feature 1 */}
-        <div className="flex flex-col items-center">
-          <div className="p-4 rounded-full mb-4">
-            <HiShoppingBag className="text-xl" />
-          </div>
-          <h4 className="tracking-tighter mb-2 font-medium">
-            Free International Shipping
-          </h4>
-          <p className="text-gray-600 text-sm tracking-tighter">
-            On all orders over ₹999
-          </p>
-        </div>
-
-        {/* Feature 2 */}
-        <div className="flex flex-col items-center">
-          <div className="p-4 rounded-full mb-4">
-            <HiOutlineCreditCard className="text-xl" />
-          </div>
-          <h4 className="tracking-tighter mb-2 font-medium">Secure Checkout</h4>
-          <p className="text-gray-600 text-sm tracking-tighter">
-            100% secure payment processing
-          </p>
-        </div>
-
-        {/* Feature 3 */}
-        <div className="flex flex-col items-center">
-          <div className="p-4 rounded-full mb-4">
-            <HiArrowPathRoundedSquare className="text-xl" />
-          </div>
-          <h4 className="tracking-tighter mb-2 font-medium">45 Days Return</h4>
-          <p className="text-gray-600 text-sm tracking-tighter">
-            Money-back guarantee
-          </p>
-        </div>
+    <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 bg-white">
+      <div className="container mx-auto grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+        {features.map((item) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={item.title}
+              className="flex flex-col items-center text-center p-6 rounded-2xl border border-gray-100 bg-gray-50/70"
+            >
+              <div className="p-3.5 rounded-full bg-white shadow-xs mb-3 text-gray-900">
+                <Icon className="text-2xl" />
+              </div>
+              <h4 className="text-sm sm:text-base font-bold text-gray-900 mb-1">
+                {item.title}
+              </h4>
+              <p className="text-gray-600 text-xs sm:text-sm">{item.desc}</p>
+            </div>
+          );
+        })}
       </div>
     </section>
   );

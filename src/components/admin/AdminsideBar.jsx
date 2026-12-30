@@ -11,7 +11,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { logoutUser } from "../../redux/slices/authSlice";
 import { clearCart } from "../../redux/slices/cartSlice";
 
-const AdminSideBar = () => {
+const AdminSideBar = ({ onNavigate }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
@@ -23,39 +23,48 @@ const AdminSideBar = () => {
 
   const navLinkClass = ({ isActive }) =>
     isActive
-      ? "bg-gray-700 text-white py-3 px-4 rounded flex items-center space-x-2"
-      : "text-gray-300 hover:text-white py-3 px-4 rounded flex items-center space-x-2";
+      ? "bg-white/15 text-white py-3 px-4 rounded-xl flex items-center space-x-3 font-semibold text-sm transition"
+      : "text-gray-400 hover:text-white hover:bg-white/5 py-3 px-4 rounded-xl flex items-center space-x-3 text-sm transition";
 
   return (
-    <div className="p-6">
-      <div className="mb-6">
-        <Link to="/admin" className="text-2xl font-medium">
+    <div className="p-6 flex flex-col h-full">
+      <div className="mb-8">
+        <Link
+          to="/admin"
+          onClick={onNavigate}
+          className="text-2xl font-bold tracking-tight text-white"
+        >
           Rabbit
         </Link>
+        <p className="text-xs uppercase tracking-[0.2em] text-gray-500 mt-1">
+          Admin Panel
+        </p>
       </div>
-      <h2 className="text-xl font-medium mb-6 text-center">Admin Dashboard</h2>
-      <nav className="flex flex-col space-y-2">
-        <NavLink to="/admin/users" className={navLinkClass}>
+
+      <nav className="flex flex-col space-y-1.5 flex-1">
+        <NavLink to="/admin/users" onClick={onNavigate} className={navLinkClass}>
           <FaUser />
           <span>Users</span>
         </NavLink>
-        <NavLink to="/admin/products" className={navLinkClass}>
+        <NavLink to="/admin/products" onClick={onNavigate} className={navLinkClass}>
           <FaBoxOpen />
           <span>Products</span>
         </NavLink>
-        <NavLink to="/admin/orders" className={navLinkClass}>
+        <NavLink to="/admin/orders" onClick={onNavigate} className={navLinkClass}>
           <FaClipboardList />
           <span>Orders</span>
         </NavLink>
-        <NavLink to="/collections/all" className={navLinkClass}>
+        <NavLink to="/collections/all" onClick={onNavigate} className={navLinkClass}>
           <FaStore />
-          <span>Shop</span>
+          <span>View Store</span>
         </NavLink>
       </nav>
-      <div className="mt-6">
+
+      <div className="mt-8 pt-6 border-t border-gray-800">
         <button
+          type="button"
           onClick={handleLogout}
-          className="w-full bg-red-500 hover:bg-red-600 text-white py-2 rounded flex items-center justify-center space-x-2 cursor-pointer"
+          className="w-full bg-red-600 hover:bg-red-700 text-white py-2.5 rounded-xl font-semibold text-sm flex items-center justify-center space-x-2 transition cursor-pointer"
         >
           <FaSignOutAlt />
           <span>Logout</span>

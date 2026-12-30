@@ -53,28 +53,44 @@ const Home = () => {
   }, []);
 
   return (
-    <div>
+    <div className="overflow-x-hidden">
       <Hero />
       <Gendercollection />
       <NewArrivals />
 
       {/* Best Seller */}
-      <h2 className="text-3xl text-center font-bold mb-4">Best Seller</h2>
-      {bestSellerProduct ? (
-        <Productdetails productId={bestSellerProduct._id} />
-      ) : (
-        <p className="text-center py-8 text-gray-500">
-          Loading best seller product...
-        </p>
-      )}
+      <section className="py-10 sm:py-14 bg-gray-50/70">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-6 sm:mb-8">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500 mb-2">
+              Customer Favorite
+            </p>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900">
+              Best Seller
+            </h2>
+          </div>
+          {bestSellerProduct ? (
+            <Productdetails productId={bestSellerProduct._id} />
+          ) : (
+            <p className="text-center py-8 text-gray-500">
+              Loading best seller product...
+            </p>
+          )}
+        </div>
+      </section>
 
-      {/* Women's Top Wear — 1 row (4 products) */}
-      <section className="container mx-auto px-4 lg:px-0 mt-8">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-3xl font-bold">Top Wear for Women</h2>
+      {/* Women's Top Wear — centered heading, 1 row (4 products on laptop, 2x2 on phone) */}
+      <section className="container mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+        <div className="text-center mb-6 sm:mb-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500 mb-2">
+            Curated Styles
+          </p>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900">
+            Top Wear for Women
+          </h2>
           <Link
             to="/collections/all?gender=Women&category=Top Wear"
-            className="text-sm font-medium underline hover:text-gray-600"
+            className="inline-block mt-3 text-sm font-semibold text-gray-700 underline underline-offset-4 hover:text-black transition"
           >
             View All
           </Link>
@@ -86,13 +102,18 @@ const Home = () => {
         />
       </section>
 
-      {/* Men's Top Wear — 1 row (4 products) */}
-      <section className="container mx-auto px-4 lg:px-0 mt-12">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-3xl font-bold">Top Wear for Men</h2>
+      {/* Men's Top Wear — centered heading, 1 row (4 products on laptop, 2x2 on phone) */}
+      <section className="container mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 border-t border-gray-100">
+        <div className="text-center mb-6 sm:mb-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500 mb-2">
+            Everyday Essentials
+          </p>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900">
+            Top Wear for Men
+          </h2>
           <Link
             to="/collections/all?gender=Men&category=Top Wear"
-            className="text-sm font-medium underline hover:text-gray-600"
+            className="inline-block mt-3 text-sm font-semibold text-gray-700 underline underline-offset-4 hover:text-black transition"
           >
             View All
           </Link>

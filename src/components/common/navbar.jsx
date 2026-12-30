@@ -7,7 +7,7 @@ import {
   HiMiniXMark,
 } from "react-icons/hi2";
 import Searchbar from "./searchbar";
-import CartDrower from "../layout/cartdrower";
+import CartDrawer from "../layout/cartdrower";
 import { useSelector } from "react-redux";
 
 const Navbar = () => {
@@ -19,140 +19,161 @@ const Navbar = () => {
   const cartItemCount =
     cart?.products?.reduce((total, product) => total + product.quantity, 0) || 0;
 
-  const toggleNavDrawer = () => {
-    setNavDrawerOpen((prev) => !prev);
-  };
-  const toggleCartDrawer = () => {
-    setDrawerOpen((prev) => !prev);
-  };
+  const toggleNavDrawer = () => setNavDrawerOpen((prev) => !prev);
+  const toggleCartDrawer = () => setDrawerOpen((prev) => !prev);
+
+  const navLinks = [
+    { label: "Men", to: "/collections/all?gender=Men" },
+    { label: "Women", to: "/collections/all?gender=Women" },
+    { label: "Top Wear", to: "/collections/all?category=Top Wear" },
+    { label: "Bottom Wear", to: "/collections/all?category=Bottom Wear" },
+  ];
 
   return (
     <>
-      <nav className="container mx-auto flex items-center justify-between py-4 px-4">
+      <nav className="relative container mx-auto flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8">
         {/* Left logo */}
-        <div>
-          <Link to="/" className="text-2xl font-medium">
-            Rabbit
-          </Link>
+        <Link
+          to="/"
+          className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900"
+        >
+          Rabbit
+        </Link>
+
+        {/* Center links (laptop/desktop) */}
+        <div className="hidden md:flex items-center space-x-8">
+          {navLinks.map((link) => (
+            <Link
+              key={link.label}
+              to={link.to}
+              className="text-gray-600 hover:text-gray-900 text-xs lg:text-sm font-semibold uppercase tracking-wider transition"
+            >
+              {link.label}
+            </Link>
+          ))}
         </div>
 
-        {/* Center links */}
-        <div className="hidden md:flex space-x-6">
-          <Link
-            to="/collections/all?gender=Men"
-            className="text-gray-700 hover:text-black text-sm font-medium uppercase"
-          >
-            Men
-          </Link>
-          <Link
-            to="/collections/all?gender=Women"
-            className="text-gray-700 hover:text-black text-sm font-medium uppercase"
-          >
-            Women
-          </Link>
-          <Link
-            to="/collections/all?category=Top Wear"
-            className="text-gray-700 hover:text-black text-sm font-medium uppercase"
-          >
-            Top Wear
-          </Link>
-          <Link
-            to="/collections/all?category=Bottom Wear"
-            className="text-gray-700 hover:text-black text-sm font-medium uppercase"
-          >
-            Bottom Wear
-          </Link>
-        </div>
-
-        {/* Right icons */}
-        <div className="flex items-center space-x-4">
+        {/* Right actions */}
+        <div className="flex items-center space-x-1 sm:space-x-2">
           {user && user.role === "admin" && (
             <Link
               to="/admin"
-              className="flex items-center bg-black px-2 rounded text-sm text-white h-8"
+              className="hidden sm:inline-flex items-center bg-gray-900 hover:bg-black px-3 py-1.5 rounded-full text-xs font-semibold text-white transition mr-1"
             >
               Admin
             </Link>
           )}
 
-          <Link to="/profile" className="hover:text-black" aria-label="Profile">
-            <HiOutlineUser className="h-6 w-6 text-gray-700" />
+          <Link
+            to="/profile"
+            className="p-2 rounded-full hover:bg-gray-100 transition"
+            aria-label="Profile"
+          >
+            <HiOutlineUser className="h-5 w-5 sm:h-6 sm:w-6 text-gray-700" />
           </Link>
 
           <button
+            type="button"
             onClick={toggleCartDrawer}
-            className="relative hover:text-black cursor-pointer"
+            className="relative p-2 rounded-full hover:bg-gray-100 transition cursor-pointer"
             aria-label="Open cart"
           >
-            <HiOutlineShoppingBag className="h-6 w-6 text-gray-700" />
+            <HiOutlineShoppingBag className="h-5 w-5 sm:h-6 sm:w-6 text-gray-700" />
             {cartItemCount > 0 && (
-              <span className="absolute -top-1 -right-2 bg-[#ea2e0e] text-white text-xs rounded-full px-1.5 py-0.5 leading-none">
+              <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] flex items-center justify-center bg-red-600 text-white text-[10px] font-bold rounded-full px-1 leading-none">
                 {cartItemCount}
               </span>
             )}
           </button>
 
-          {/* Search */}
-          <div className="overflow-hidden">
-            <Searchbar />
-          </div>
+          <Searchbar />
 
           <button
+            type="button"
             onClick={toggleNavDrawer}
-            className="md:hidden overflow-hidden cursor-pointer"
+            className="md:hidden p-2 rounded-full hover:bg-gray-100 transition cursor-pointer"
             aria-label="Open menu"
           >
-            <HiBars3BottomRight className="h-6 w-6 text-gray-700" />
+            <HiBars3BottomRight className="h-6 w-6 text-gray-800" />
           </button>
         </div>
       </nav>
 
-      <CartDrower drawerOpen={drawerOpen} toggleCartDrawer={toggleCartDrawer} />
+      <CartDrawer drawerOpen={drawerOpen} toggleCartDrawer={toggleCartDrawer} />
 
-      {/* Mobile navigation */}
+      {/* Mobile navigation overlay */}
+      {navDrawerOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] md:hidden"
+          onClick={toggleNavDrawer}
+        />
+      )}
+
+      {/* Mobile navigation drawer */}
       <div
-        className={`fixed top-0 left-0 w-3/4 sm:w-1/2 md:w-1/3 h-full bg-white shadow-lg transform transition-transform duration-300 z-50 ${
+        className={`fixed top-0 left-0 w-[82%] max-w-xs h-full bg-white shadow-2xl transform transition-transform duration-300 ease-out z-50 flex flex-col md:hidden ${
           navDrawerOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex justify-end p-4">
-          <button onClick={toggleNavDrawer} aria-label="Close menu">
+        <div className="flex items-center justify-between px-5 h-16 border-b border-gray-100">
+          <span className="text-xl font-bold tracking-tight">Rabbit</span>
+          <button
+            type="button"
+            onClick={toggleNavDrawer}
+            className="p-2 rounded-full hover:bg-gray-100"
+            aria-label="Close menu"
+          >
             <HiMiniXMark className="h-6 w-6 text-gray-600" />
           </button>
         </div>
-        <div className="p-4">
-          <h2 className="text-xl font-semibold mb-4">Menu</h2>
-          <nav className="space-y-4">
+        <nav className="flex-1 overflow-y-auto px-5 py-6 space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3 px-2">
+            Shop
+          </p>
+          {navLinks.map((link) => (
             <Link
-              to="/collections/all?gender=Men"
+              key={link.label}
+              to={link.to}
               onClick={toggleNavDrawer}
-              className="block text-gray-600 hover:text-black"
+              className="block px-3 py-3 rounded-xl text-base font-medium text-gray-800 hover:bg-gray-100 active:bg-gray-200 transition"
             >
-              Men
+              {link.label}
+            </Link>
+          ))}
+          <Link
+            to="/collections/all"
+            onClick={toggleNavDrawer}
+            className="block px-3 py-3 rounded-xl text-base font-medium text-gray-800 hover:bg-gray-100 transition"
+          >
+            All Products
+          </Link>
+
+          <div className="border-t border-gray-100 my-4 pt-4 space-y-1">
+            <Link
+              to="/profile"
+              onClick={toggleNavDrawer}
+              className="block px-3 py-3 rounded-xl text-base font-medium text-gray-700 hover:bg-gray-100 transition"
+            >
+              My Account
             </Link>
             <Link
-              to="/collections/all?gender=Women"
+              to="/my-orders"
               onClick={toggleNavDrawer}
-              className="block text-gray-600 hover:text-black"
+              className="block px-3 py-3 rounded-xl text-base font-medium text-gray-700 hover:bg-gray-100 transition"
             >
-              Women
+              My Orders
             </Link>
-            <Link
-              to="/collections/all?category=Top Wear"
-              onClick={toggleNavDrawer}
-              className="block text-gray-600 hover:text-black"
-            >
-              Top Wear
-            </Link>
-            <Link
-              to="/collections/all?category=Bottom Wear"
-              onClick={toggleNavDrawer}
-              className="block text-gray-600 hover:text-black"
-            >
-              Bottom Wear
-            </Link>
-          </nav>
-        </div>
+            {user && user.role === "admin" && (
+              <Link
+                to="/admin"
+                onClick={toggleNavDrawer}
+                className="block px-3 py-3 rounded-xl text-base font-semibold text-white bg-gray-900 text-center mt-3"
+              >
+                Admin Dashboard
+              </Link>
+            )}
+          </div>
+        </nav>
       </div>
     </>
   );

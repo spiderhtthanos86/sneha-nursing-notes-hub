@@ -28,21 +28,18 @@ const Footer = () => {
   };
 
   return (
-    <footer className="border-t py-12">
-      <div className="container mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 px-4 lg:px-0">
+    <footer className="bg-gray-950 text-gray-300 mt-12">
+      <div className="container mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 px-5 sm:px-6 lg:px-8 py-14">
         {/* Newsletter */}
         <div>
-          <h3 className="text-lg text-gray-800 mb-4">Newsletter</h3>
-          <p className="text-gray-500 mb-4">
-            Be the first to hear about new products, exclusive events, and online
+          <h3 className="text-lg font-bold text-white mb-3">Newsletter</h3>
+          <p className="text-sm text-gray-400 mb-4 leading-relaxed">
+            Be the first to hear about new drops, seasonal sales, and exclusive
             offers.
           </p>
-          <p className="font-medium text-sm text-gray-600 mb-6">
-            Sign up and get updates on seasonal launches.
-          </p>
-          <form onSubmit={handleSubscribe} className="flex">
+          <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-2">
             <input
-              className="p-3 w-full text-sm border-t border-l border-b border-gray-300 rounded-l-md focus:outline-none focus:ring-gray-500 transition-all"
+              className="p-3 flex-1 min-w-0 text-sm bg-gray-900 text-white border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-white placeholder:text-gray-500"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -52,7 +49,7 @@ const Footer = () => {
             <button
               type="submit"
               disabled={subscribing}
-              className="bg-black text-white px-6 py-3 text-sm rounded-r-md hover:bg-gray-800 transition-all disabled:opacity-50"
+              className="bg-white text-gray-950 px-5 py-3 text-sm font-semibold rounded-lg hover:bg-gray-200 transition disabled:opacity-50 shrink-0 cursor-pointer"
             >
               {subscribing ? "..." : "Subscribe"}
             </button>
@@ -61,12 +58,14 @@ const Footer = () => {
 
         {/* Shop links */}
         <div>
-          <h3 className="text-lg text-gray-800 mb-4">Shop</h3>
-          <ul className="space-y-2 text-gray-600">
+          <h3 className="text-base font-bold text-white uppercase tracking-wider mb-4">
+            Shop
+          </h3>
+          <ul className="space-y-2.5 text-sm">
             <li>
               <Link
                 to="/collections/all?gender=Men&category=Top Wear"
-                className="hover:text-gray-500 transition-colors"
+                className="hover:text-white transition"
               >
                 Men&apos;s Top Wear
               </Link>
@@ -74,7 +73,7 @@ const Footer = () => {
             <li>
               <Link
                 to="/collections/all?gender=Women&category=Top Wear"
-                className="hover:text-gray-500 transition-colors"
+                className="hover:text-white transition"
               >
                 Women&apos;s Top Wear
               </Link>
@@ -82,7 +81,7 @@ const Footer = () => {
             <li>
               <Link
                 to="/collections/all?gender=Men&category=Bottom Wear"
-                className="hover:text-gray-500 transition-colors"
+                className="hover:text-white transition"
               >
                 Men&apos;s Bottom Wear
               </Link>
@@ -90,7 +89,7 @@ const Footer = () => {
             <li>
               <Link
                 to="/collections/all?gender=Women&category=Bottom Wear"
-                className="hover:text-gray-500 transition-colors"
+                className="hover:text-white transition"
               >
                 Women&apos;s Bottom Wear
               </Link>
@@ -100,29 +99,22 @@ const Footer = () => {
 
         {/* Support links */}
         <div>
-          <h3 className="text-lg text-gray-800 mb-4">Support</h3>
-          <ul className="space-y-2 text-gray-600">
+          <h3 className="text-base font-bold text-white uppercase tracking-wider mb-4">
+            Support
+          </h3>
+          <ul className="space-y-2.5 text-sm">
             <li>
-              <Link
-                to="/my-orders"
-                className="hover:text-gray-500 transition-colors"
-              >
+              <Link to="/my-orders" className="hover:text-white transition">
                 My Orders
               </Link>
             </li>
             <li>
-              <Link
-                to="/profile"
-                className="hover:text-gray-500 transition-colors"
-              >
+              <Link to="/profile" className="hover:text-white transition">
                 Account
               </Link>
             </li>
             <li>
-              <Link
-                to="/collections/all"
-                className="hover:text-gray-500 transition-colors"
-              >
+              <Link to="/collections/all" className="hover:text-white transition">
                 All Products
               </Link>
             </li>
@@ -131,14 +123,16 @@ const Footer = () => {
 
         {/* Follow us */}
         <div>
-          <h3 className="text-lg text-gray-800 mb-4">Follow Us</h3>
-          <div className="flex items-center space-x-4 mb-6">
+          <h3 className="text-base font-bold text-white uppercase tracking-wider mb-4">
+            Follow Us
+          </h3>
+          <div className="flex items-center space-x-3 mb-6">
             <a
               href="https://www.facebook.com"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Facebook"
-              className="hover:text-gray-500"
+              className="p-2.5 rounded-full bg-gray-900 hover:bg-gray-800 text-white transition"
             >
               <TbBrandMeta className="h-5 w-5" />
             </a>
@@ -147,7 +141,7 @@ const Footer = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Instagram"
-              className="hover:text-gray-500"
+              className="p-2.5 rounded-full bg-gray-900 hover:bg-gray-800 text-white transition"
             >
               <IoLogoInstagram className="h-5 w-5" />
             </a>
@@ -156,21 +150,23 @@ const Footer = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Twitter"
-              className="hover:text-gray-500"
+              className="p-2.5 rounded-full bg-gray-900 hover:bg-gray-800 text-white transition"
             >
               <RiTwitterLine className="h-4 w-4" />
             </a>
           </div>
-          <p className="text-gray-500">Call Us</p>
-          <p>
+          <p className="text-xs uppercase tracking-wider text-gray-500 mb-1">
+            Call Us
+          </p>
+          <p className="text-sm text-white font-medium flex items-center">
             <FiPhoneCall className="inline-block mr-2" />
             0123-546-767
           </p>
         </div>
       </div>
 
-      <div className="container mx-auto mt-12 px-4 lg:px-0 border-t border-gray-200 pt-6">
-        <p className="text-gray-500 text-sm tracking-tighter text-center">
+      <div className="border-t border-gray-800 py-5 px-4">
+        <p className="text-gray-500 text-xs sm:text-sm text-center">
           &copy; {new Date().getFullYear()} Rabbit. All rights reserved.
         </p>
       </div>
