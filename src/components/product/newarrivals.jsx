@@ -130,7 +130,7 @@ const NewArrivals = () => {
             return (
               <div
                 key={product._id}
-                className="snap-start shrink-0 w-[78vw] sm:w-[46%] lg:w-[30%] xl:w-[24%] relative rounded-2xl overflow-hidden group bg-gray-100 shadow-sm"
+                className="snap-start shrink-0 w-[82%] sm:w-[46%] lg:w-[30%] xl:w-[23.5%] relative rounded-2xl overflow-hidden group bg-gray-100 shadow-sm"
               >
                 {hasDiscount && (
                   <span className="absolute top-3 left-3 z-10 bg-red-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow">

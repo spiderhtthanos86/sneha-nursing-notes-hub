@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { IoMdClose } from "react-icons/io";
 import Cartcontent from "../cart/cartcontent";
 import { useNavigate } from "react-router-dom";
@@ -14,6 +15,20 @@ const CartDrawer = ({ drawerOpen, toggleCartDrawer }) => {
   const itemCount =
     cart?.products?.reduce((total, item) => total + (Number(item.quantity) || 0), 0) || 0;
 
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") toggleCartDrawer();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [drawerOpen, toggleCartDrawer]);
+
   const handleCheckout = () => {
     toggleCartDrawer();
     if (!user) {
@@ -23,18 +38,26 @@ const CartDrawer = ({ drawerOpen, toggleCartDrawer }) => {
     }
   };
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <>
       {drawerOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 bg-black/45"
           onClick={toggleCartDrawer}
         />
       )}
 
       <div
-        className={`fixed top-0 right-0 w-full sm:w-[420px] h-full bg-white shadow-2xl transform transition-transform duration-300 ease-out flex flex-col z-50 ${
-          drawerOpen ? "translate-x-0" : "translate-x-full"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Shopping cart"
+        aria-hidden={!drawerOpen}
+        className={`fixed inset-y-0 right-0 w-full max-w-[420px] h-dvh bg-white shadow-2xl transform transition-transform duration-300 ease-out flex flex-col z-[60] ${
+          drawerOpen
+            ? "translate-x-0 visible pointer-events-auto"
+            : "translate-x-full invisible pointer-events-none"
         }`}
       >
         {/* Header */}
@@ -56,7 +79,7 @@ const CartDrawer = ({ drawerOpen, toggleCartDrawer }) => {
         </div>
 
         {/* Cart items */}
-        <div className="flex-grow px-5 py-3 overflow-y-auto">
+        <div className="flex-1 px-5 py-3 overflow-y-auto">
           {cart && cart?.products?.length > 0 ? (
             <Cartcontent cart={cart} userId={userId} guestId={guestId} />
           ) : (
@@ -68,7 +91,7 @@ const CartDrawer = ({ drawerOpen, toggleCartDrawer }) => {
                   toggleCartDrawer();
                   navigate("/collections/all");
                 }}
-                className="bg-gray-900 text-white px-6 py-2.5 rounded-full text-sm font-semibold hover:bg-black transition"
+                className="bg-gray-900 text-white px-6 py-2.5 rounded-full text-sm font-semibold hover:bg-black transition cursor-pointer"
               >
                 Explore Products
               </button>
@@ -98,7 +121,8 @@ const CartDrawer = ({ drawerOpen, toggleCartDrawer }) => {
           </div>
         )}
       </div>
-    </>
+    </>,
+    document.body
   );
 };
 

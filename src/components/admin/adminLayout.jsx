@@ -39,15 +39,17 @@ const AdminLayout = () => {
 
       {/* Sidebar */}
       <aside
-        className={`bg-gray-950 w-64 min-h-screen text-white fixed md:static top-0 left-0 transform ${
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-        } transition-transform duration-300 md:translate-x-0 z-40 shrink-0 shadow-xl md:shadow-none`}
+        className={`bg-gray-950 w-64 h-dvh md:h-auto md:min-h-screen text-white fixed md:static inset-y-0 left-0 overflow-y-auto transform ${
+          isSidebarOpen
+            ? "translate-x-0 visible pointer-events-auto"
+            : "-translate-x-full invisible pointer-events-none"
+        } transition-transform duration-300 md:visible md:pointer-events-auto md:translate-x-0 z-40 shrink-0 shadow-xl md:shadow-none`}
       >
         <AdminsideBar onNavigate={() => setIsSidebarOpen(false)} />
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-x-hidden">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-x-clip">
         <Outlet />
       </main>
     </div>

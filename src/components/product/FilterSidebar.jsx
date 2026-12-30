@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { HiMiniXMark } from "react-icons/hi2";
 
-const FilterSidebar = () => {
+const FilterSidebar = ({ onClose }) => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [filters, setFilters] = useState({
@@ -116,58 +117,86 @@ const FilterSidebar = () => {
   };
 
   return (
-    <div className="p-4">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-xl font-medium text-gray-800">Filter</h3>
-        <button
-          type="button"
-          onClick={handleClearFilters}
-          className="text-xs text-blue-600 hover:underline"
-        >
-          Clear All
-        </button>
+    <div className="p-5">
+      <div className="flex items-center justify-between gap-2 pb-4 mb-5 border-b border-gray-100">
+        <h3 className="text-lg font-bold text-gray-900">Filters</h3>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleClearFilters}
+            className="text-xs font-semibold text-gray-600 hover:text-gray-900 underline underline-offset-2 cursor-pointer"
+          >
+            Clear All
+          </button>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-full hover:bg-gray-100 text-gray-600 lg:hidden cursor-pointer"
+              aria-label="Close filters"
+            >
+              <HiMiniXMark className="h-5 w-5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Category filter */}
       <div className="mb-6">
-        <label className="block text-gray-600 font-medium mb-2">Category</label>
-        {categories.map((category) => (
-          <div key={category} className="flex items-center mb-1">
-            <input
-              checked={filters.category === category}
-              value={category}
-              onChange={handleFilterChange}
-              type="radio"
-              name="category"
-              className="mr-2 h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300"
-            />
-            <span className="text-gray-700">{category}</span>
-          </div>
-        ))}
+        <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2.5">
+          Category
+        </label>
+        <div className="space-y-1.5">
+          {categories.map((category) => (
+            <label
+              key={category}
+              className="flex items-center gap-2.5 py-1 cursor-pointer"
+            >
+              <input
+                checked={filters.category === category}
+                value={category}
+                onChange={handleFilterChange}
+                type="radio"
+                name="category"
+                className="h-4 w-4 accent-gray-900 cursor-pointer"
+              />
+              <span className="text-sm text-gray-800">{category}</span>
+            </label>
+          ))}
+        </div>
       </div>
 
       {/* Gender filter */}
       <div className="mb-6">
-        <label className="block text-gray-600 font-medium mb-2">Gender</label>
-        {genders.map((gender) => (
-          <div key={gender} className="flex items-center mb-1">
-            <input
-              checked={filters.gender === gender}
-              value={gender}
-              onChange={handleFilterChange}
-              type="radio"
-              name="gender"
-              className="mr-2 h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300"
-            />
-            <span className="text-gray-700">{gender}</span>
-          </div>
-        ))}
+        <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2.5">
+          Gender
+        </label>
+        <div className="space-y-1.5">
+          {genders.map((gender) => (
+            <label
+              key={gender}
+              className="flex items-center gap-2.5 py-1 cursor-pointer"
+            >
+              <input
+                checked={filters.gender === gender}
+                value={gender}
+                onChange={handleFilterChange}
+                type="radio"
+                name="gender"
+                className="h-4 w-4 accent-gray-900 cursor-pointer"
+              />
+              <span className="text-sm text-gray-800">{gender}</span>
+            </label>
+          ))}
+        </div>
       </div>
 
       {/* Color filter */}
       <div className="mb-6">
-        <label className="block text-gray-600 font-medium mb-2">Color</label>
-        <div className="flex flex-wrap gap-2">
+        <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2.5">
+          Color
+        </label>
+        <div className="flex flex-wrap gap-2.5">
           {colors.map((color) => (
             <button
               type="button"
@@ -178,7 +207,9 @@ const FilterSidebar = () => {
               title={color}
               aria-label={`Filter by color ${color}`}
               className={`w-8 h-8 rounded-full border border-gray-300 cursor-pointer transition hover:scale-105 ${
-                filters.color === color ? "ring-2 ring-blue-500" : ""
+                filters.color === color
+                  ? "ring-2 ring-offset-2 ring-gray-900 border-gray-900"
+                  : ""
               }`}
               style={{ backgroundColor: color.toLowerCase() }}
             />
@@ -188,61 +219,82 @@ const FilterSidebar = () => {
 
       {/* Size filter */}
       <div className="mb-6">
-        <label className="block text-gray-600 font-medium mb-2">Size</label>
-        {sizes.map((size) => (
-          <div key={size} className="flex items-center mb-1">
-            <input
-              checked={filters.size.includes(size)}
-              value={size}
-              onChange={handleFilterChange}
-              type="checkbox"
-              name="size"
-              className="mr-2 h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300"
-            />
-            <span className="text-gray-700">{size}</span>
-          </div>
-        ))}
+        <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2.5">
+          Size
+        </label>
+        <div className="space-y-1.5">
+          {sizes.map((size) => (
+            <label
+              key={size}
+              className="flex items-center gap-2.5 py-1 cursor-pointer"
+            >
+              <input
+                checked={filters.size.includes(size)}
+                value={size}
+                onChange={handleFilterChange}
+                type="checkbox"
+                name="size"
+                className="h-4 w-4 accent-gray-900 rounded cursor-pointer"
+              />
+              <span className="text-sm text-gray-800">{size}</span>
+            </label>
+          ))}
+        </div>
       </div>
 
       {/* Material filter */}
       <div className="mb-6">
-        <label className="block text-gray-600 font-medium mb-2">Material</label>
-        {materials.map((material) => (
-          <div key={material} className="flex items-center mb-1">
-            <input
-              checked={filters.material.includes(material)}
-              value={material}
-              onChange={handleFilterChange}
-              type="checkbox"
-              name="material"
-              className="mr-2 h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300"
-            />
-            <span className="text-gray-700">{material}</span>
-          </div>
-        ))}
+        <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2.5">
+          Material
+        </label>
+        <div className="space-y-1.5">
+          {materials.map((material) => (
+            <label
+              key={material}
+              className="flex items-center gap-2.5 py-1 cursor-pointer"
+            >
+              <input
+                checked={filters.material.includes(material)}
+                value={material}
+                onChange={handleFilterChange}
+                type="checkbox"
+                name="material"
+                className="h-4 w-4 accent-gray-900 rounded cursor-pointer"
+              />
+              <span className="text-sm text-gray-800">{material}</span>
+            </label>
+          ))}
+        </div>
       </div>
 
       {/* Brand filter */}
       <div className="mb-6">
-        <label className="block text-gray-600 font-medium mb-2">Brand</label>
-        {brands.map((brand) => (
-          <div key={brand} className="flex items-center mb-1">
-            <input
-              checked={filters.brand.includes(brand)}
-              value={brand}
-              onChange={handleFilterChange}
-              type="checkbox"
-              name="brand"
-              className="mr-2 h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300"
-            />
-            <span className="text-gray-700">{brand}</span>
-          </div>
-        ))}
+        <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2.5">
+          Brand
+        </label>
+        <div className="space-y-1.5">
+          {brands.map((brand) => (
+            <label
+              key={brand}
+              className="flex items-center gap-2.5 py-1 cursor-pointer"
+            >
+              <input
+                checked={filters.brand.includes(brand)}
+                value={brand}
+                onChange={handleFilterChange}
+                type="checkbox"
+                name="brand"
+                className="h-4 w-4 accent-gray-900 rounded cursor-pointer"
+              />
+              <span className="text-sm text-gray-800">{brand}</span>
+            </label>
+          ))}
+        </div>
       </div>
 
       {/* Price filter */}
-      <div className="mb-8">
-        <label className="block text-gray-600 font-medium mb-2">
+      <div className="mb-4">
+        <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2.5">
           Price Range
         </label>
         <input
@@ -252,9 +304,9 @@ const FilterSidebar = () => {
           name="priceRange"
           min={0}
           max={100}
-          className="w-full h-2 bg-gray-300 rounded-lg appearance-none cursor-pointer"
+          className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-gray-900"
         />
-        <div className="flex justify-between text-gray-600 mt-2">
+        <div className="flex justify-between text-xs font-semibold text-gray-700 mt-2">
           <span>₹0</span>
           <span>₹{priceRange[1]}</span>
         </div>
