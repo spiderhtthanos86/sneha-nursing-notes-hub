@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import api from "../../utils/api";
-import { formatPrice } from "../../utils/currency";
+import { formatPrice, getPricing } from "../../utils/currency";
 
 const NewArrivals = () => {
   const scrollRef = useRef(null);
@@ -115,25 +115,43 @@ const NewArrivals = () => {
           isDragging ? "cursor-grabbing" : "cursor-grab"
         }`}
       >
-        {newArrivals.map((product) => (
-          <div
-            key={product._id}
-            className="min-w-[100%] sm:min-w-[50%] lg:min-w-[30%] relative"
-          >
-            <img
-              draggable="false"
-              src={product.images?.[0]?.url}
-              alt={product.images?.[0]?.altText || product.name}
-              className="w-full h-[500px] object-cover rounded-lg"
-            />
-            <div className="absolute bottom-0 left-0 right-0 bg-black/50 backdrop-blur-md text-white p-4 rounded-b-lg">
-              <Link to={`/product/${product._id}`} className="block">
-                <h4 className="font-medium">{product.name}</h4>
-                <p className="mt-1">{formatPrice(product.price)}</p>
-              </Link>
+        {newArrivals.map((product) => {
+          const { price, hasDiscount, effectivePrice, discountPercent } =
+            getPricing(product);
+          return (
+            <div
+              key={product._id}
+              className="min-w-[100%] sm:min-w-[50%] lg:min-w-[30%] relative"
+            >
+              {hasDiscount && (
+                <span className="absolute top-3 left-3 z-10 bg-red-600 text-white text-xs font-semibold px-2 py-1 rounded">
+                  {discountPercent}% OFF
+                </span>
+              )}
+              <img
+                draggable="false"
+                src={product.images?.[0]?.url}
+                alt={product.images?.[0]?.altText || product.name}
+                className="w-full h-[500px] object-cover rounded-lg"
+              />
+              <div className="absolute bottom-0 left-0 right-0 bg-black/50 backdrop-blur-md text-white p-4 rounded-b-lg">
+                <Link to={`/product/${product._id}`} className="block">
+                  <h4 className="font-medium">{product.name}</h4>
+                  <div className="mt-1 flex items-center gap-2">
+                    <span className="font-semibold">
+                      {formatPrice(effectivePrice)}
+                    </span>
+                    {hasDiscount && (
+                      <span className="text-gray-300 line-through text-sm">
+                        {formatPrice(price)}
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

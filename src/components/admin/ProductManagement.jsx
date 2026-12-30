@@ -6,7 +6,7 @@ import {
   deleteProduct,
   fetchAdminProducts,
 } from "../../redux/slices/adminProductSlice";
-import { formatPrice } from "../../utils/currency";
+import { formatPrice, getPricing } from "../../utils/currency";
 
 const ProductManagement = () => {
   const dispatch = useDispatch();
@@ -61,7 +61,29 @@ const ProductManagement = () => {
                   <td className="p-4 font-medium text-gray-900 whitespace-nowrap">
                     {product.name}
                   </td>
-                  <td className="p-4">{formatPrice(product.price)}</td>
+                  <td className="p-4">
+                    {(() => {
+                      const { price, hasDiscount, effectivePrice, discountPercent } =
+                        getPricing(product);
+                      return (
+                        <div className="flex items-center gap-2 whitespace-nowrap">
+                          <span className="font-semibold text-gray-900">
+                            {formatPrice(effectivePrice)}
+                          </span>
+                          {hasDiscount && (
+                            <>
+                              <span className="text-xs text-gray-400 line-through">
+                                {formatPrice(price)}
+                              </span>
+                              <span className="text-[11px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-medium">
+                                {discountPercent}% OFF
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </td>
                   <td className="p-4">{product.countInStock}</td>
                   <td className="p-4">{product.sku}</td>
                   <td className="p-4 whitespace-nowrap">

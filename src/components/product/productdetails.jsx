@@ -8,7 +8,7 @@ import {
   fetchSimilarProducts,
 } from "../../redux/slices/productSlice";
 import { addtoCart } from "../../redux/slices/cartSlice";
-import { formatPrice } from "../../utils/currency";
+import { formatPrice, getPricing } from "../../utils/currency";
 
 const Productdetails = ({ productId }) => {
   const { id } = useParams();
@@ -154,9 +154,27 @@ const Productdetails = ({ productId }) => {
               <h1 className="text-2xl md:text-3xl font-semibold mb-2">
                 {selectedProduct.name}
               </h1>
-              <p className="text-xl text-gray-700 font-medium mb-2">
-                {formatPrice(selectedProduct.price)}
-              </p>
+              {(() => {
+                const { price, hasDiscount, effectivePrice, discountPercent } =
+                  getPricing(selectedProduct);
+                return (
+                  <div className="flex items-center gap-3 mb-2">
+                    <p className="text-2xl text-gray-900 font-bold">
+                      {formatPrice(effectivePrice)}
+                    </p>
+                    {hasDiscount && (
+                      <>
+                        <p className="text-lg text-gray-400 line-through">
+                          {formatPrice(price)}
+                        </p>
+                        <span className="bg-red-600 text-white text-xs font-semibold px-2 py-1 rounded">
+                          {discountPercent}% OFF
+                        </span>
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
               <p className="text-sm mb-3">
                 {isOutOfStock ? (
                   <span className="text-red-600 font-medium">Out of Stock</span>

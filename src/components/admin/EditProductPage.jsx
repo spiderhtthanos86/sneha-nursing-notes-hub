@@ -116,12 +116,19 @@ const EditProductPage = () => {
       return;
     }
 
+    const priceNum = Number(productData.price);
+    const discountNum = Number(productData.discountPrice);
+    if (discountNum > 0 && discountNum > priceNum) {
+      toast.error("Discount price cannot be greater than regular price");
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
         ...productData,
-        price: Number(productData.price),
-        discountPrice: Number(productData.discountPrice),
+        price: priceNum,
+        discountPrice: discountNum,
         countInStock: Number(productData.countInStock),
         sizes: cleanedSizes,
         colors: cleanedColors,
@@ -182,7 +189,9 @@ const EditProductPage = () => {
             />
           </div>
           <div>
-            <label className="block font-semibold mb-2">Discount Price</label>
+            <label className="block font-semibold mb-2">
+              Discount Price <span className="text-xs text-gray-500 font-normal">(0 = no discount)</span>
+            </label>
             <input
               type="number"
               name="discountPrice"
