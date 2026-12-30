@@ -1,4 +1,4 @@
-const CURRENCY_SYMBOL = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
+const CURRENCY_SYMBOL = import.meta.env.VITE_CURRENCY_SYMBOL || "₹";
 
 export const formatPrice = (value) => {
   const num = Number(value);
